@@ -684,13 +684,47 @@ function M.learnVia(from, id, via, off)
       known[cmd] = nil
     end
   end
-  M.attach(from, id, off, fest and off ~= nil and known[via.cmd] ~= val)
+  local old = known[via.cmd]
+  M.attach(from, id, off, fest and off ~= nil and old ~= val)
   M.link(from, via.cmd, id)
   known[via.cmd] = val
   setRoomUserData(from, "el_via", yajl.to_string(known))
   -- Befehle koennen misslingen (Klettern): der Speedwalk nimmt sie nur,
   -- wenn es keinen anderen Weg gibt
   pcall(setExitWeight, from, M.short(via.cmd) or via.cmd, 1000)
+  -- Abstand aus P_MAP_EXITS geaendert (z.B. Tunnel von 20 auf 24 Felder):
+  -- den alten Abstand auch auf dem Rueckweg ersetzen und die Karte neu
+  -- legen, sonst bleibt der alte Versatz in allen Rundwegen stecken
+  if fest and off and old and old ~= "" and old ~= val then
+    M.replaceBack(id, old, off)
+    M.relayout()
+  end
+end
+
+-- Rueckweg zum geaenderten Weg: Eintraege im Zielraum, die genau den
+-- umgekehrten alten Abstand haben, bekommen den umgekehrten neuen
+function M.replaceBack(id, old, off)
+  local x, y, z = tostring(old):match("^(-?%d+),(-?%d+),(-?%d+)$")
+  if not x then
+    return
+  end
+  -- 0 nicht als "-0" schreiben, sonst passt der Vergleich nicht
+  local function neg(n)
+    n = tonumber(n) or 0
+    return n == 0 and "0" or tostring(-n)
+  end
+  local back = neg(x) .. "," .. neg(y) .. "," .. neg(z)
+  local new = neg(off[1]) .. "," .. neg(off[2]) .. "," .. neg(off[3])
+  local known, changed = M.learned(id), false
+  for cmd, raw in pairs(known) do
+    if raw == back then
+      known[cmd] = new
+      changed = true
+    end
+  end
+  if changed then
+    setRoomUserData(id, "el_via", yajl.to_string(known))
+  end
 end
 
 -- Raeume zurechtruecken, die neben ihrem Platz liegen, weil dieser beim
