@@ -90,7 +90,8 @@ end
 local function floatPane(key)
   local pane = PANES[key]
   G.win = G.win or {}
-  if not G.win[key] then
+  local fresh = not G.win[key]
+  if fresh then
     -- ohne restoreLayout: sonst dockt Mudlet das Fenster rechts an
     G.win[key] = Geyser.UserWindow:new({
       name = "EL.fenster." .. key, titleText = "Efferdland: " .. pane.title,
@@ -100,8 +101,9 @@ local function floatPane(key)
   end
   local win = G.win[key]
   win:show()
-  if G[pane.box].container ~= win then
-    -- frisch abgekoppelt: immer frei schwebend an der Startposition
+  if fresh then
+    -- nur beim ersten Oeffnen frei schwebend an die Startposition. Danach
+    -- bleibt das Fenster, wo der Spieler es hingeschoben hat.
     win:setDockPosition("floating")
     win:move(pane.x, pane.y)
     win:resize(500, 450)
