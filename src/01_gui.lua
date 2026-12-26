@@ -49,7 +49,7 @@ end
 
 -- Anordnung, liegt im Mudlet-Profil und uebersteht so auch Paket-Updates:
 -- tausch = Ebenen oben, karte/ebenen = in eigenem Fenster,
--- schrift = Schriftgroesse der Ebenen
+-- schrift = Schriftgroesse der Ebenen, fenster = Platz der eigenen Fenster
 local function stateFile()
   return getMudletHomeDir() .. "/efferdland_fenster.lua"
 end
@@ -64,6 +64,7 @@ local function loadState()
     karte  = t.karte == true,
     ebenen = t.ebenen == true,
     schrift = tonumber(t.schrift),
+    fenster = type(t.fenster) == "table" and t.fenster or {},
   }
 end
 
@@ -87,11 +88,30 @@ local function place(pane, parent, y, height)
   box:resize("100%", type(height) == "number" and height .. "%" or height)
 end
 
+-- Platz und Groesse der offenen eigenen Fenster merken. Mudlet vergisst
+-- sie beim Ausblenden. Auslesen geht erst ab Mudlet 5.0, davor gehen die
+-- Fenster immer an der Startposition auf.
+function G.rememberWindows()
+  if not (getWindowGeometry and G.state) then
+    return
+  end
+  G.state.fenster = G.state.fenster or {}
+  for key, win in pairs(G.win or {}) do
+    if G.state[key] and windowVisible(win.name) then
+      local x, y, w, h = getWindowGeometry(win.name)
+      if tonumber(x) and tonumber(y) and (tonumber(w) or 0) > 50
+         and (tonumber(h) or 0) > 50 then
+        G.state.fenster[key] = { x, y, w, h }
+      end
+    end
+  end
+  G.saveState()
+end
+
 local function floatPane(key)
   local pane = PANES[key]
   G.win = G.win or {}
-  local fresh = not G.win[key]
-  if fresh then
+  if not G.win[key] then
     -- ohne restoreLayout: sonst dockt Mudlet das Fenster rechts an
     G.win[key] = Geyser.UserWindow:new({
       name = "EL.fenster." .. key, titleText = "Efferdland: " .. pane.title,
@@ -101,12 +121,18 @@ local function floatPane(key)
   end
   local win = G.win[key]
   win:show()
-  if fresh then
-    -- nur beim ersten Oeffnen frei schwebend an die Startposition. Danach
-    -- bleibt das Fenster, wo der Spieler es hingeschoben hat.
+  if G[pane.box].container ~= win then
+    -- frisch abgekoppelt: frei schwebend an den gemerkten Platz, sonst an
+    -- die Startposition
+    local pos = G.state.fenster and G.state.fenster[key]
     win:setDockPosition("floating")
     win:move(pane.x, pane.y)
-    win:resize(500, 450)
+    win:resize(pos and pos[3] or 500, pos and pos[4] or 450)
+    if pos then
+      -- nicht ueber Geyser: dort hiessen Werte unter 0 "vom rechten Rand",
+      -- bei mehreren Bildschirmen sind sie aber moeglich
+      moveWindow(win.name, pos[1], pos[2])
+    end
   end
   local height = 100
   if key == "ebenen" and EL.chat and EL.chat.buildInput
@@ -196,6 +222,7 @@ function G.swap()
 end
 
 function G.toggleFloat(key)
+  G.rememberWindows()
   G.state[key] = not G.state[key]
   G.arrange()
   G.saveState()
@@ -287,6 +314,7 @@ function G.build()
 end
 
 function G.remove()
+  G.rememberWindows()
   if G.right then
     G.right:hide()
   end
@@ -317,3 +345,5 @@ end
 
 EL.on("gmcp.Char.Vitals", G.vitalsUpdate)
 EL.on("sysWindowResizeEvent", G.resize)
+EL.on("sysExitEvent", G.rememberWindows)
+EL.on("sysDisconnectionEvent", G.rememberWindows)
