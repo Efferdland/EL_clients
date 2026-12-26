@@ -26,6 +26,57 @@ function C.build(parent)
   C.addTab("Alle")
 end
 
+-- Eingabezeile unten im abgekoppelten Fenster. Sie gehoert zum Fenster und
+-- verschwindet mit ihm, wenn die Ebenen wieder in der Spalte sind.
+-- Liefert false, wenn dieses Mudlet keine eigenen Eingabezeilen kennt.
+C.inputHeight = 28
+
+function C.buildInput(win)
+  if not Geyser.CommandLine then
+    return false
+  end
+  if not C.input then
+    C.input = Geyser.CommandLine:new({
+      name = "EL.chat.eingabe", x = 0, y = "-" .. C.inputHeight .. "px",
+      width = "100%", height = C.inputHeight .. "px",
+    }, win)
+    C.input:setAction(function(text) C.send(text) end)
+  end
+  C.hint()
+  return true
+end
+
+-- Hinweis in der leeren Zeile, wohin der Text geht (nur neuere Mudlets)
+function C.hint()
+  if C.input and C.input.setPlaceholder then
+    pcall(C.input.setPlaceholder, C.input,
+          C.active == "Alle" and "-ebene Text" or "Text an " .. C.active)
+  end
+end
+
+-- Text aus der Eingabezeile: im Reiter einer Ebene geht er auf diese Ebene.
+-- Im Reiter "Alle" gibt man die Ebene selbst an, wie im Spiel ("-aben Text").
+-- Mit "-" am Anfang geht das auch in jedem anderen Reiter.
+function C.send(text)
+  text = (text or ""):gsub("[\r\n]+", " "):match("^%s*(.-)%s*$")
+  if text == "" then
+    return
+  end
+  if text:sub(1, 1) ~= "-" then
+    if C.active == "Alle" then
+      C.tabs["Alle"].console:cecho(
+        "<yellow>Bitte gib die Ebene an, z.B. -allgemein Hallo\n")
+      C.tabs["Alle"].lastHead = nil
+      return
+    end
+    -- Emotes haengen direkt am Ebenennamen ("-allgemein:lacht")
+    local sep = text:find("^[:;]") and "" or " "
+    text = "-" .. C.active .. sep .. text
+  end
+  send(text, false)
+  C.input:clear()
+end
+
 function C.addTab(name)
   if C.tabs[name] then
     return C.tabs[name]
@@ -61,6 +112,7 @@ function C.switch(name)
       tab.label:setStyleSheet(C.styleOff)
     end
   end
+  C.hint()
 end
 
 -- Ueberschrift "---- [Ebene:Wer] TT.MM.JJJJ HH:MM ----" nur, wenn sie sich

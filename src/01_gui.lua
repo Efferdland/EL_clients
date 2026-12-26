@@ -6,14 +6,15 @@ EL.gui = EL.gui or {}
 local G = EL.gui
 
 G.width = 0.32   -- Anteil der rechten Spalte am Fenster
+G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 4
+G.layout = 5
 
 function G.resize()
   if G.right and not G.hidden then
     local w = getMainWindowSize()
-    setBorderRight(math.floor(w * G.width))
+    setBorderRight(G.narrow and G.narrowWidth or math.floor(w * G.width))
   end
 end
 
@@ -81,7 +82,7 @@ local function place(pane, parent, y, height)
     box:changeContainer(parent)
   end
   box:move(0, y .. "%")
-  box:resize("100%", height .. "%")
+  box:resize("100%", type(height) == "number" and height .. "%" or height)
 end
 
 local function floatPane(key)
@@ -103,7 +104,12 @@ local function floatPane(key)
     win:move(pane.x, pane.y)
     win:resize(500, 450)
   end
-  place(pane, win, 0, 100)
+  local height = 100
+  if key == "ebenen" and EL.chat and EL.chat.buildInput
+     and EL.chat.buildInput(win) then
+    height = "-" .. EL.chat.inputHeight .. "px"   -- Platz fuer die Eingabezeile
+  end
+  place(pane, win, 0, height)
 end
 
 local function updateButtons()
@@ -113,8 +119,34 @@ local function updateButtons()
   for key, btn in pairs({ karte = G.btnMap, ebenen = G.btnChat }) do
     btn:setStyleSheet(G.styleBtn)
     btn:echo("<center>" .. PANES[key].title
-             .. (G.state[key] and " zurueckholen" or " abkoppeln") .. "</center>")
+             .. (G.state[key] and " zurück" or " abkoppeln") .. "</center>")
   end
+end
+
+-- Balken und Knoepfe: normal je drei nebeneinander ueber der vollen Spalte.
+-- Sind Karte und Ebenen beide abgekoppelt, wird die Spalte schmal, und
+-- alles steht untereinander.
+local function arrangeBars()
+  G.narrow = G.state.karte and G.state.ebenen
+  local bars = { G.hp, G.sp, G.gift, G.btnSwap, G.btnMap, G.btnChat }
+  if G.narrow then
+    G.right:move("-" .. G.narrowWidth .. "px", 0)
+    G.right:resize(G.narrowWidth .. "px", "100%")
+    for i, b in ipairs(bars) do
+      b:move(0, (i - 1) * 30 .. "px")
+      b:resize("100%", "28px")
+    end
+  else
+    local pct = math.floor(G.width * 100) .. "%"
+    G.right:move("-" .. pct, 0)
+    G.right:resize(pct, "100%")
+    for i, b in ipairs(bars) do
+      local col = (i - 1) % 3
+      b:move(col * 33 .. "%", i <= 3 and "0%" or "4%")
+      b:resize(col == 2 and "34%" or "33%", i <= 3 and "4%" or "3%")
+    end
+  end
+  G.resize()
 end
 
 -- Karte und Ebenen nach G.state anordnen
@@ -130,6 +162,7 @@ function G.arrange()
       end
     end
   end
+  arrangeBars()
   local y = TOP
   for _, key in ipairs(st.tausch and { "ebenen", "karte" } or { "karte", "ebenen" }) do
     if not st[key] then
@@ -168,9 +201,20 @@ G.styleBtn    = "background-color: rgb(70,70,110); color: white; border: 1px sol
 G.styleBtnOff = "background-color: rgb(30,30,40); color: grey; border: 1px solid grey; font-size: 8pt;"
 
 local function button(name, callback)
-  local b = Geyser.Label:new({ name = "EL.knopf." .. name }, G.buttons)
+  local b = Geyser.Label:new({ name = "EL.knopf." .. name }, G.right)
   b:setClickCallback(callback)
   return b
+end
+
+-- Balken und Knoepfe, die Plaetze vergibt arrangeBars()
+local function buildBars()
+  local sfx = "." .. G.layout
+  G.hp   = gauge("hp" .. sfx,   G.right, 190, 30, 30)
+  G.sp   = gauge("sp" .. sfx,   G.right, 40, 80, 200)
+  G.gift = gauge("gift" .. sfx, G.right, 40, 150, 40)
+  G.btnSwap = button("tausch" .. sfx, function() G.swap() end)
+  G.btnMap  = button("karte" .. sfx, function() G.toggleFloat("karte") end)
+  G.btnChat = button("ebenen" .. sfx, function() G.toggleFloat("ebenen") end)
 end
 
 function G.build()
@@ -182,6 +226,19 @@ function G.build()
     G.hidden = false
     G.arrange()
     G.resize()
+    return
+  end
+  if G.right and G.builtLayout == 4 then
+    -- Update von 34.0.0: nur Balken und Knoepfe ersetzen. Karte und Ebenen
+    -- bleiben, wo sie sind, auch in eigenen Fenstern.
+    G.right:show()
+    G.vitals:hide()
+    G.buttons:hide()
+    G.builtLayout = G.layout
+    G.hidden = false
+    buildBars()
+    G.arrange()
+    G.vitalsUpdate()
     return
   end
   if G.right then
@@ -196,20 +253,7 @@ function G.build()
   G.right = Geyser.Container:new({
     name = "EL.right" .. sfx, x = "-" .. pct, y = 0, width = pct, height = "100%",
   })
-  -- LP, MP und Gift nebeneinander in einer Zeile
-  G.vitals = Geyser.HBox:new({
-    name = "EL.vitalsbar" .. sfx, x = 0, y = 0, width = "100%", height = "4%",
-  }, G.right)
-  G.hp   = gauge("hp" .. sfx,   G.vitals, 190, 30, 30)
-  G.sp   = gauge("sp" .. sfx,   G.vitals, 40, 80, 200)
-  G.gift = gauge("gift" .. sfx, G.vitals, 40, 150, 40)
-
-  G.buttons = Geyser.HBox:new({
-    name = "EL.knoepfe" .. sfx, x = 0, y = "4%", width = "100%", height = "3%",
-  }, G.right)
-  G.btnSwap = button("tausch" .. sfx, function() G.swap() end)
-  G.btnMap  = button("karte" .. sfx, function() G.toggleFloat("karte") end)
-  G.btnChat = button("ebenen" .. sfx, function() G.toggleFloat("ebenen") end)
+  buildBars()
 
   -- Karte und Legende stecken in einem Behaelter und wandern zusammen
   G.mapBox = Geyser.Container:new({
