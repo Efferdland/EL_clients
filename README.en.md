@@ -28,7 +28,7 @@ On your first login with Mudlet the package installs itself and keeps itself up 
 - **Gauges** for hit points, spell points and poison
 - **A map** that draws itself as you walk. Mittwelt and up to ten rooms around your race's starting point are mapped from the start; the rest grows with your character's mapping skill. The whole world is one connected map; guilds hang directly off their entrance.
 - **A channel window** with one tab per channel, so no conversation scrolls away in the game text
-- **Your own arrangement**: the buttons above the map swap map and channels or pop either one out into its own window. With both detached, the right column becomes narrow. Mudlet remembers your choice. The detached channel window has its own input line: text goes to the selected tab's channel; in the "Alle" (all) tab you name the channel as in the game (`-allgemein Hello`).
+- **Your own arrangement**: the buttons above the map swap map and channels or pop either one out into its own window. With both detached, the right column becomes narrow. Mudlet remembers your choice. The detached channel window has font size buttons (A-, A+) and its own input line: text goes to the selected tab's channel; in the "Alle" (all) tab you name the channel as in the game (`-allgemein Hello`).
 - **Room types** as on the in-game EL_Karte: k tavern (yellow), l shop (green), p post office (blue), g guild (red), h house (grey), a transport landing (teal). Upper case = seer gate (for seers).
 - **Speedwalk**: double-click a room on the map and your character walks there
 

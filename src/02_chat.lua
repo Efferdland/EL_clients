@@ -42,6 +42,22 @@ function C.buildInput(win)
     }, win)
     C.input:setAction(function(text) C.send(text) end)
   end
+  -- rechts daneben zwei Knoepfe fuer die Schriftgroesse
+  C.input:resize("-64px", C.inputHeight .. "px")
+  if not C.fontButtons then
+    C.fontButtons = {}
+    for i, b in ipairs({ { "A-", -1 }, { "A+", 1 } }) do
+      local label = Geyser.Label:new({
+        name = "EL.chat.schrift" .. i, x = (i == 1 and "-64px" or "-32px"),
+        y = "-" .. C.inputHeight .. "px", width = "32px",
+        height = C.inputHeight .. "px",
+      }, win)
+      label:setStyleSheet(C.styleOn)
+      label:echo("<center>" .. b[1] .. "</center>")
+      label:setClickCallback(function() C.changeFont(b[2]) end)
+      C.fontButtons[i] = label
+    end
+  end
   C.hint()
   return true
 end
@@ -77,6 +93,27 @@ function C.send(text)
   C.input:clear()
 end
 
+-- Schriftgroesse der Ebenen, liegt mit der Anordnung im Mudlet-Profil
+function C.fontSize()
+  return EL.gui.state and EL.gui.state.schrift or 10
+end
+
+local function applyFont(console)
+  console:setFontSize(C.fontSize())
+  -- Umbruch an die neue Schriftbreite anpassen
+  if console.enableAutoWrap then
+    console:enableAutoWrap()
+  end
+end
+
+function C.changeFont(step)
+  EL.gui.state.schrift = math.max(6, math.min(30, C.fontSize() + step))
+  for _, tab in pairs(C.tabs) do
+    applyFont(tab.console)
+  end
+  EL.gui.saveState()
+end
+
 function C.addTab(name)
   if C.tabs[name] then
     return C.tabs[name]
@@ -90,7 +127,7 @@ function C.addTab(name)
   tab.console = Geyser.MiniConsole:new({
     name = "EL.chat.con." .. name,
     x = 0, y = 0, width = "100%", height = "100%",
-    autoWrap = true, color = "black", fontSize = 10,
+    autoWrap = true, color = "black", fontSize = C.fontSize(),
   }, C.area)
   C.tabs[name] = tab
   C.order[#C.order + 1] = name
@@ -155,4 +192,20 @@ function C.receive()
   show(C.addTab(channel), head, body)
 end
 
+-- Klick ins Hauptfenster: Mudlet setzt den Cursor wieder in die zuletzt
+-- benutzte Eingabezeile, also in die der Ebenen. Ist sie in dem Moment
+-- ausgeblendet, bleibt nur die Eingabezeile des Hauptfensters.
+function C.mainClick(_, _, _, _, window)
+  if C.input and window == "main" and EL.gui.state and EL.gui.state.ebenen
+     and not C.inputHidden then
+    C.inputHidden = true
+    C.input:hide()
+    tempTimer(0.3, function()
+      C.inputHidden = false
+      C.input:show()
+    end)
+  end
+end
+
+EL.on("sysWindowMousePressEvent", C.mainClick)
 EL.on("gmcp.Comm.Channel.Text", C.receive)

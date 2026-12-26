@@ -48,7 +48,8 @@ local function legendText()
 end
 
 -- Anordnung, liegt im Mudlet-Profil und uebersteht so auch Paket-Updates:
--- tausch = Ebenen oben, karte/ebenen = in eigenem Fenster
+-- tausch = Ebenen oben, karte/ebenen = in eigenem Fenster,
+-- schrift = Schriftgroesse der Ebenen
 local function stateFile()
   return getMudletHomeDir() .. "/efferdland_fenster.lua"
 end
@@ -62,10 +63,11 @@ local function loadState()
     tausch = t.tausch == true,
     karte  = t.karte == true,
     ebenen = t.ebenen == true,
+    schrift = tonumber(t.schrift),
   }
 end
 
-local function saveState()
+function G.saveState()
   pcall(table.save, stateFile(), G.state)
 end
 
@@ -88,7 +90,8 @@ end
 local function floatPane(key)
   local pane = PANES[key]
   G.win = G.win or {}
-  if not G.win[key] then
+  local fresh = not G.win[key]
+  if fresh then
     -- ohne restoreLayout: sonst dockt Mudlet das Fenster rechts an
     G.win[key] = Geyser.UserWindow:new({
       name = "EL.fenster." .. key, titleText = "Efferdland: " .. pane.title,
@@ -98,8 +101,9 @@ local function floatPane(key)
   end
   local win = G.win[key]
   win:show()
-  if G[pane.box].container ~= win then
-    -- frisch abgekoppelt: immer frei schwebend an der Startposition
+  if fresh then
+    -- nur beim ersten Oeffnen frei schwebend an die Startposition. Danach
+    -- bleibt das Fenster, wo der Spieler es hingeschoben hat.
     win:setDockPosition("floating")
     win:move(pane.x, pane.y)
     win:resize(500, 450)
@@ -188,13 +192,13 @@ function G.swap()
   end
   G.state.tausch = not G.state.tausch
   G.arrange()
-  saveState()
+  G.saveState()
 end
 
 function G.toggleFloat(key)
   G.state[key] = not G.state[key]
   G.arrange()
-  saveState()
+  G.saveState()
 end
 
 G.styleBtn    = "background-color: rgb(70,70,110); color: white; border: 1px solid grey; font-size: 8pt;"
