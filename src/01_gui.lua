@@ -81,7 +81,7 @@ local function place(pane, parent, y, height)
     box:changeContainer(parent)
   end
   box:move(0, y .. "%")
-  box:resize("100%", height .. "%")
+  box:resize("100%", type(height) == "number" and height .. "%" or height)
 end
 
 local function floatPane(key)
@@ -103,7 +103,12 @@ local function floatPane(key)
     win:move(pane.x, pane.y)
     win:resize(500, 450)
   end
-  place(pane, win, 0, 100)
+  local height = 100
+  if key == "ebenen" and EL.chat and EL.chat.buildInput
+     and EL.chat.buildInput(win) then
+    height = "-" .. EL.chat.inputHeight .. "px"   -- Platz fuer die Eingabezeile
+  end
+  place(pane, win, 0, height)
 end
 
 local function updateButtons()
