@@ -108,6 +108,38 @@ function G.rememberWindows()
   G.saveState()
 end
 
+-- Eingabezeile unten im abgekoppelten Kartenfenster, zum Laufen ohne
+-- Fensterwechsel. Wirkt wie die Haupteingabe, auch mit Aliasen.
+-- Liefert false, wenn dieses Mudlet keine eigenen Eingabezeilen kennt.
+G.inputHeight = 28
+
+function G.buildMapInput(win)
+  if not Geyser.CommandLine then
+    return false
+  end
+  if not G.mapInput then
+    G.mapInput = Geyser.CommandLine:new({
+      name = "EL.karte.eingabe", x = 0, y = "-" .. G.inputHeight .. "px",
+      width = "100%", height = G.inputHeight .. "px",
+    }, win)
+    G.mapInput:setAction(function(text) G.mapSend(text) end)
+  end
+  if G.mapInput.setPlaceholder then
+    pcall(G.mapInput.setPlaceholder, G.mapInput, "Befehl ans Spiel, z.B. n")
+  end
+  return true
+end
+
+function G.mapSend(text)
+  text = text or ""
+  G.mapInput:clear()
+  if text == "" then
+    send("", false)   -- nur Enter, z.B. zum Weiterblaettern
+  else
+    expandAlias(text)
+  end
+end
+
 local function floatPane(key)
   local pane = PANES[key]
   G.win = G.win or {}
@@ -138,6 +170,8 @@ local function floatPane(key)
   if key == "ebenen" and EL.chat and EL.chat.buildInput
      and EL.chat.buildInput(win) then
     height = "-" .. EL.chat.inputHeight .. "px"   -- Platz fuer die Eingabezeile
+  elseif key == "karte" and G.buildMapInput(win) then
+    height = "-" .. G.inputHeight .. "px"
   end
   place(pane, win, 0, height)
 end

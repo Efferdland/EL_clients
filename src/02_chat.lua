@@ -193,18 +193,33 @@ function C.receive()
 end
 
 -- Klick ins Hauptfenster: Mudlet setzt den Cursor wieder in die zuletzt
--- benutzte Eingabezeile, also in die der Ebenen. Ist sie in dem Moment
--- ausgeblendet, bleibt nur die Eingabezeile des Hauptfensters.
+-- benutzte Eingabezeile, also in die der Ebenen oder der Karte. Sind sie
+-- in dem Moment ausgeblendet, bleibt nur die des Hauptfensters.
 function C.mainClick(_, _, _, _, window)
-  if C.input and window == "main" and EL.gui.state and EL.gui.state.ebenen
-     and not C.inputHidden then
-    C.inputHidden = true
-    C.input:hide()
-    tempTimer(0.3, function()
-      C.inputHidden = false
-      C.input:show()
-    end)
+  local state = EL.gui.state
+  if window ~= "main" or not state or C.inputHidden then
+    return
   end
+  local lines = {}
+  if C.input and state.ebenen then
+    lines[#lines + 1] = C.input
+  end
+  if EL.gui.mapInput and state.karte then
+    lines[#lines + 1] = EL.gui.mapInput
+  end
+  if #lines == 0 then
+    return
+  end
+  C.inputHidden = true
+  for _, line in ipairs(lines) do
+    line:hide()
+  end
+  tempTimer(0.3, function()
+    C.inputHidden = false
+    for _, line in ipairs(lines) do
+      line:show()
+    end
+  end)
 end
 
 EL.on("sysWindowMousePressEvent", C.mainClick)
