@@ -30,6 +30,7 @@ Beim ersten Login mit Mudlet installiert sich das Paket automatisch und hält si
 - **Ebenen-Fenster** mit einem Reiter je Ebene, damit kein Gespräch im Spieltext untergeht
 - **Anordnung nach Wunsch**: Mit den Knöpfen über der Karte tauschst du Karte und Ebenen oder koppelst sie in eigene Fenster ab. Sind beide abgekoppelt, wird die rechte Spalte schmal. Mudlet merkt sich deine Wahl. Das abgekoppelte Ebenen-Fenster hat Knöpfe für die Schriftgröße (A-, A+) und eine eigene Eingabezeile: Der Text geht auf die Ebene des gewählten Reiters, im Reiter „Alle“ gibst du sie wie im Spiel an (`-allgemein Hallo`).
 - **Raumtypen** wie auf der EL_Karte: k Kneipe (gelb), l Laden (grün), p Post (blau), g Gilde (rot), h Haus (grau), a Transporter-Anleger (türkis). Großbuchstabe = Sehertor (für Seher).
+- **Raumnummer**: Oben in der Karte steht die Nummer des Raums im Spiel („Raum Nr. 1234“), auch für einen angeklickten Raum. Bei schon bekannten Räumen erscheint sie, sobald du sie wieder betrittst.
 - **Speedwalk**: Doppelklick auf einen Raum der Karte und dein Charakter läuft hin
 
 Du hast deine eigene Oberfläche? Mit `gui aus` im Spiel entfernst du das Paket, mit `gui an` kommt es zurück. `autokarte aus` schaltet das automatische Kartieren ab.
