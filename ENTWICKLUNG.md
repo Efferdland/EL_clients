@@ -7,6 +7,7 @@
   - `02_chat.lua`: Ebenen-Fenster mit Reitern aus `Comm.Channel.Text`, Eingabezeile im abgekoppelten Fenster (`C.send`)
   - `03_mapper.lua`: Karte aus `Room.Info`, Speedwalk
   - `04_karte.lua`: Anfängergebiet Mittwelt (erzeugt von `tools/karte_mittwelt.py`)
+  - `05_alte_raeume.lua`: Liste weggefallener Räume (z. B. nach einem Umbau), die von der Karte gelöscht werden
   - `05_karte_laden.lua`: trägt das Anfängergebiet in die Mudlet-Karte ein, ohne Vorhandenes zu überschreiben
   - `06_generic_mapper.lua`: entfernt Mudlets allgemeinen Text-Mapper, der bei Efferdland nur Fehler meldet
   - `99_start.lua`: baut die Oberfläche auf und lädt die Anfängerkarte
@@ -47,6 +48,9 @@ Gebiete ohne begehbaren Weg (Schiffsreisen) platziert `P_MAP_POS` im Hafenraum d
 
 ## Kartierskill
 Der Server schickt Raumnummer und Ausgänge nur für Räume, die der Spieler mit der EL_Karte kartiert hat. Mittwelt und bis zu zehn Räume einschließlich des eigenen Rassenstartpunkts sind kostenlos kartiert. Mit `autokarte an` (Standard) wird jeder neue Raum beim Betreten automatisch kartiert, mit Skillwurf und Magiepunkten. Bereits in Mudlet gespeicherte Räume werden durch die serverseitige Bereinigung nicht gelöscht.
+
+## Weggefallene Räume
+Bekommt ein Gebiet beim Umbau neue Pfade, bleiben die alten Räume in Mudlet stehen. Ihre Nummern kommen in `src/05_alte_raeume.lua`, `EL.map.removeOld` löscht sie bei jedem Laden des Pakets und räumt auf, was sich ihre Mudlet-IDs gemerkt hat (Mudlet vergibt diese neu). Die neue Version erst ausliefern, wenn der Umbau im MUD läuft, sonst entstehen die alten Räume beim nächsten Besuch wieder.
 
 ## Karte neu legen
 `M.relayout()` legt die ganze Karte von der Mittwelt aus neu. Zuerst kommen alle Räume, die über Ausgänge mit Richtung erreichbar sind, genau auf ihren Platz, auch über Abstände aus `P_MAP_EXITS` (`el_via`) und `P_MAP_POS` (`el_anchor_off`). Dabei weicht kein Raum aus, damit sich kein Versatz durch die Karte zieht. Danach kommen Räume hinter Wegen ohne Richtung auf ein freies Feld daneben. Nach einem Update läuft das einmal von selbst (`EL.map.relayoutOnce`, Merker `el_layout_v34`). Ändert sich ein Abstand aus `P_MAP_EXITS` (gemerkt in `el_via`), legt der Mapper die Karte beim nächsten Durchgehen ebenfalls neu und ersetzt den alten Abstand auch auf dem Rückweg (`M.replaceBack`). Wer an der Art des Neulegens etwas ändert, zählt den Merker mit hoch, damit vorhandene Karten noch einmal neu gelegt werden.
