@@ -42,6 +42,9 @@ Kommt man über einen Befehl in einen Raum, der kein sichtbarer Ausgang ist (z. 
 ## Inseln
 Gebiete ohne begehbaren Weg (Schiffsreisen) platziert `P_MAP_POS` im Hafenraum der Insel (Manpage in EL_mudlib). Der Server schickt die Lage als `pos` in `Room.Info`, `M.anchor` rückt die Insel an ihren Platz und merkt sich den Bezugsraum (`el_anchors`), damit aneinandergehängte Inseln zusammen verschoben werden.
 
+## Raumnummern
+`num` in `Room.Info` ist aus dem Pfad des Raums berechnet, daran erkennt der Mapper den Raum wieder. `nr` ist die Nummer im Mapmaster. Sie dient nur der Anzeige („Raum Nr. …“ oben in der Karte, `M.showNumbers`), weil der Mapmaster Nummern gelöschter Räume neu vergibt. Der Mapper merkt sie sich beim Betreten am Raum (`el_nr`).
+
 ## Kartierskill
 Der Server schickt Raumnummer und Ausgänge nur für Räume, die der Spieler mit der EL_Karte kartiert hat. Mittwelt und bis zu zehn Räume einschließlich des eigenen Rassenstartpunkts sind kostenlos kartiert. Mit `autokarte an` (Standard) wird jeder neue Raum beim Betreten automatisch kartiert, mit Skillwurf und Magiepunkten. Bereits in Mudlet gespeicherte Räume werden durch die serverseitige Bereinigung nicht gelöscht.
 

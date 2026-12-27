@@ -30,6 +30,7 @@ On your first login with Mudlet the package installs itself and keeps itself up 
 - **A channel window** with one tab per channel, so no conversation scrolls away in the game text
 - **Your own arrangement**: the buttons above the map swap map and channels or pop either one out into its own window. With both detached, the right column becomes narrow. Mudlet remembers your choice. The detached channel window has font size buttons (A-, A+) and its own input line: text goes to the selected tab's channel; in the "Alle" (all) tab you name the channel as in the game (`-allgemein Hello`).
 - **Room types** as on the in-game EL_Karte: k tavern (yellow), l shop (green), p post office (blue), g guild (red), h house (grey), a transport landing (teal). Upper case = seer gate (for seers).
+- **Room number**: the top of the map shows the room's number in the game ("Raum Nr. 1234"), also for a room you click on. Rooms you already know get theirs the next time you enter them.
 - **Speedwalk**: double-click a room on the map and your character walks there
 
 Already have your own interface? Type `gui aus` in the game to remove the package, `gui an` brings it back. `autokarte aus` turns off automatic mapping.

@@ -3,6 +3,8 @@
 -- ({Richtung = Raumnummer des Ziels, 0 = unbekannt}) und offsets
 -- ({Richtung = {x, y, z}}). Die Raumnummer des Servers ist der Hash
 -- des Mudlet-Raums (setRoomIDbyHash), die Mudlet-IDs bleiben lokal.
+-- nr ist die Nummer des Raums im Mapmaster. Sie wird nur angezeigt, weil
+-- der Mapmaster Nummern geloeschter Raeume neu vergibt.
 
 mudlet = mudlet or {}
 mudlet.mapper_script = true
@@ -995,6 +997,42 @@ function M.showNowhere(neu)
   centerview(id)
 end
 
+-- Nummer des Raums im Mapmaster am Mudlet-Raum merken
+function M.saveNumber(id, nr)
+  nr = tonumber(nr)
+  if nr and nr > 0 then
+    setRoomUserData(id, "el_nr", string.format("%d", nr))
+  end
+end
+
+-- Zeile "Raum Nr. ..." in der Info oben in der Karte: aktueller oder
+-- angeklickter Raum. Leer, solange die Nummer noch nicht bekannt ist.
+M.infoLabel = "Efferdland Raumnummer"
+
+function M.numberInfo(roomId)
+  if not roomId or not roomExists(roomId) then
+    return ""
+  end
+  local nr = getRoomUserData(roomId, "el_nr") or ""
+  return nr ~= "" and ("Raum Nr. " .. nr) or ""
+end
+
+function M.showNumbers()
+  -- erst ab Mudlet 4.11
+  if registerMapInfo and enableMapInfo then
+    registerMapInfo(M.infoLabel, function(roomId)
+      return M.numberInfo(roomId)
+    end)
+    enableMapInfo(M.infoLabel)
+  end
+end
+
+function M.hideNumbers()
+  if killMapInfo then
+    killMapInfo(M.infoLabel)
+  end
+end
+
 function M.update()
   local info = gmcp.Room and gmcp.Room.Info
   if not info then
@@ -1074,6 +1112,7 @@ function M.update()
     end
   end
   setRoomName(id, info.name or "")
+  M.saveNumber(id, info.nr)
   M.symbol(id, info.symbol)
   M.prune(id, info.exits)
 

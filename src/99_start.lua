@@ -9,6 +9,7 @@ EL.map.loadKarte()
 EL.map.relayoutOnce()
 EL.map.tidyOnce()
 EL.map.symEnvs()
+EL.map.showNumbers()
 -- Nach Installation oder Update kam die Raum-Info schon vor dem Paket an.
 -- Freie Startkarte, aktuellen Raum und Balken deshalb gleich auswerten.
 EL.map.karteFrei()

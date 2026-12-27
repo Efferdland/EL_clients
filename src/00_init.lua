@@ -33,6 +33,9 @@ EL.on("sysUninstallPackage", function(_, name)
   if EL.gui and EL.gui.remove then
     EL.gui.remove()
   end
+  if EL.map and EL.map.hideNumbers then
+    EL.map.hideNumbers()
+  end
   for _, id in ipairs(EL.handlers) do
     killAnonymousEventHandler(id)
   end
