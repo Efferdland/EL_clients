@@ -9,7 +9,7 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 5
+G.layout = 6
 
 function G.resize()
   if G.right and not G.hidden then
@@ -177,6 +177,8 @@ local function floatPane(key)
 end
 
 local function updateButtons()
+  G.btnNow:setStyleSheet(G.styleBtn)
+  G.btnNow:echo("<center>Was nun?</center>")
   local both = not (G.state.karte or G.state.ebenen)
   G.btnSwap:setStyleSheet(both and G.styleBtn or G.styleBtnOff)
   G.btnSwap:echo("<center>Tauschen</center>")
@@ -187,12 +189,13 @@ local function updateButtons()
   end
 end
 
--- Balken und Knoepfe: normal je drei nebeneinander ueber der vollen Spalte.
+-- Balken und Knoepfe: normal drei Balken und darunter vier Knoepfe
+-- nebeneinander ueber der vollen Spalte.
 -- Sind Karte und Ebenen beide abgekoppelt, wird die Spalte schmal, und
 -- alles steht untereinander.
 local function arrangeBars()
   G.narrow = G.state.karte and G.state.ebenen
-  local bars = { G.hp, G.sp, G.gift, G.btnSwap, G.btnMap, G.btnChat }
+  local bars = { G.hp, G.sp, G.gift, G.btnNow, G.btnSwap, G.btnMap, G.btnChat }
   if G.narrow then
     G.right:move("-" .. G.narrowWidth .. "px", 0)
     G.right:resize(G.narrowWidth .. "px", "100%")
@@ -205,9 +208,13 @@ local function arrangeBars()
     G.right:move("-" .. pct, 0)
     G.right:resize(pct, "100%")
     for i, b in ipairs(bars) do
-      local col = (i - 1) % 3
-      b:move(col * 33 .. "%", i <= 3 and "0%" or "4%")
-      b:resize(col == 2 and "34%" or "33%", i <= 3 and "4%" or "3%")
+      if i <= 3 then
+        b:move((i - 1) * 33 .. "%", "0%")
+        b:resize(i == 3 and "34%" or "33%", "4%")
+      else
+        b:move((i - 4) * 25 .. "%", "4%")
+        b:resize("25%", "3%")
+      end
     end
   end
   G.resize()
@@ -271,9 +278,15 @@ local function button(name, callback)
   return b
 end
 
+-- Fragt das Spiel nach dem naechsten Schritt (Befehl "wasnun")
+local function buildNow()
+  G.btnNow = button("wasnun." .. G.layout, function() send("wasnun") end)
+end
+
 -- Balken und Knoepfe, die Plaetze vergibt arrangeBars()
 local function buildBars()
   local sfx = "." .. G.layout
+  buildNow()
   G.hp   = gauge("hp" .. sfx,   G.right, 190, 30, 30)
   G.sp   = gauge("sp" .. sfx,   G.right, 40, 80, 200)
   G.gift = gauge("gift" .. sfx, G.right, 40, 150, 40)
@@ -291,6 +304,15 @@ function G.build()
     G.hidden = false
     G.arrange()
     G.resize()
+    return
+  end
+  if G.right and G.builtLayout == 5 then
+    -- Update von 34.4.1: nur der Knopf "Was nun?" kommt dazu
+    G.right:show()
+    G.builtLayout = G.layout
+    G.hidden = false
+    buildNow()
+    G.arrange()
     return
   end
   if G.right and G.builtLayout == 4 then
