@@ -9,7 +9,7 @@ EL.karte = {
     { num = 21746496, name = "Dorfplatz in Entenweiler", x = 1, y = -1, z = 0, exits = { ["norden"] = 41872397, ["nordwesten"] = 80683218, ["osten"] = 211068324, ["sueden"] = 232286059 } }, -- entenweiler/room/[+01-01+00:O]
     { num = 232286059, name = "Die Schreinerei", x = 1, y = -2, z = 0, exits = { ["norden"] = 21746496 } }, -- entenweiler/room/[+01-02+00:I]
     { num = 83315779, name = "Die Schmiede", x = 2, y = 0, z = 0, exits = { ["sueden"] = 211068324 } }, -- entenweiler/room/[+02+00+00:I]
-    { num = 211068324, name = "Die Dorfeiche von Entenweiler", x = 2, y = -1, z = 0, exits = { ["norden"] = 83315779, ["sueden"] = 84787700, ["suedosten"] = 217760922, ["westen"] = 21746496 } }, -- entenweiler/room/[+02-01+00:O]
+    { num = 211068324, name = "Die Dorfeiche von Entenweiler", x = 2, y = -1, z = 0, exits = { ["norden"] = 83315779, ["osten"] = 222370799, ["sueden"] = 84787700, ["suedosten"] = 217760922, ["westen"] = 21746496 } }, -- entenweiler/room/[+02-01+00:O]
     { num = 84787700, name = "Krempels Kram", x = 2, y = -2, z = 0, exits = { ["norden"] = 211068324, ["oben"] = 252913088 } }, -- entenweiler/room/[+02-02+00:I]
     { num = 252913088, name = "Die Post von Entenweiler", x = 2, y = -2, z = 1, exits = { ["unten"] = 84787700 } }, -- entenweiler/room/[+02-02+01:I]
     { num = 217760922, name = "Ein Feldweg in Mittwelt", x = 3, y = -2, z = 0, exits = { ["nordwesten"] = 211068324, ["osten"] = 156100471 } }, -- entenweiler/room/[+03-02+00:O]
@@ -66,5 +66,6 @@ EL.karte = {
     { num = 41449539, name = "Ein Waldweg", x = 14, y = -3, z = 0, exits = { ["suedosten"] = 163709560, ["westen"] = 37652373 } }, -- waeldchen/room/[+14-03+00:O]
     { num = 231740716, name = "Ein Waldweg", x = 15, y = 0, z = 0, exits = { ["osten"] = 80837758, ["westen"] = 244723094 } }, -- waeldchen/room/[+15+00+00:O]
     { num = 163709560, name = "Ein Fischteich im Eichenwaeldchen", x = 15, y = -4, z = 0, exits = { ["nordwesten"] = 41449539 } }, -- waeldchen/room/[+15-04+00:O]
+    { num = 222370799, name = "Die Zweigstelle der Abenteurergilde in Entenweiler", x = 3, y = -1, z = 0, exits = { ["westen"] = 211068324 } }, -- /gilden/abenteurer/gilde:entenweiler
   },
 }

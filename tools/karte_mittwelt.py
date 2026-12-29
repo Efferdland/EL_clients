@@ -23,8 +23,16 @@ MACROS = {
     "PARK_WAELDCHEN": BASE + "waeldchen/room/[+08-01+00:O]",
     "WAELDCHEN_ENTENWEILER": BASE + "entenweiler/room/[+07-02+00:O]",
     "ENTENWEILER__WAELDCHEN": BASE + "waeldchen/room/[+08-01+00:O]",
+    "ENTENWEILER_GILDE": "/gilden/abenteurer/gilde:entenweiler",
     "WAELDCHEN_EBENE_OSTWEG": "/d/ebene/ostweg/room/ost_lichtg_1",
     "WAELDCHEN_EBENE_OLLENHYAN": "/d/ebene/ollenhayn/room/[+0+0+0]",
+}
+
+# Raeume aus EL_gilden, die in der Mittwelt stehen: (Name, Platz, Ausgaenge)
+EXTRA = {
+    "/gilden/abenteurer/gilde:entenweiler": (
+        "Die Zweigstelle der Abenteurergilde in Entenweiler", (3, -1, 0),
+        {"westen": BASE + "entenweiler/room/[+02-01+00:O]"}),
 }
 
 UML = {"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}
@@ -132,6 +140,7 @@ def main():
     park(root, macros, rooms)
     vc_area(root, "waeldchen", macros, rooms)
     vc_area(root, "entenweiler", macros, rooms)
+    rooms.update(EXTRA)
 
     out = ["-- Erzeugt von tools/karte_mittwelt.py, nicht von Hand aendern.",
            "-- Anfaengergebiet Mittwelt: Park, Waeldchen, Entenweiler.",
@@ -142,7 +151,7 @@ def main():
         short, (x, y, z), exits = rooms[obj]
         ex = ", ".join(f"[{lua_str(d)}] = {num(t)}" for d, t in sorted(exits.items()))
         out.append(f"    {{ num = {num(obj)}, name = {lua_str(short)}, "
-                   f"x = {x}, y = {y}, z = {z}, exits = {{ {ex} }} }}, -- {obj[len(BASE):]}")
+                   f"x = {x}, y = {y}, z = {z}, exits = {{ {ex} }} }}, -- {obj.removeprefix(BASE)}")
     out += ["  },", "}", ""]
     dst = pathlib.Path(__file__).resolve().parent.parent / "src" / "04_karte.lua"
     dst.write_text("\n".join(out), encoding="utf-8")
