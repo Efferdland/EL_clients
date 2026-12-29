@@ -22,8 +22,9 @@ Aufbau der Nummer ab 34.0.0: `Neues.Erweiterung.Kleines`. Die erste Zahl zählt 
 3. Den Stand als eigenen Branch `paket-v<Version>` pushen
    (z. B. `git push origin HEAD:refs/heads/paket-v34.0.0`). Die Adresse vorher nicht
    aufrufen, sonst merkt sich der Zwischenspeicher ein „nicht gefunden“.
-4. In EL_mudlib `EL_MUDLET_VERSION` in `sys/player/gmcp.h` auf denselben Wert setzen,
-   erst danach die Mudlib neu laden.
+4. In EL_mudlib `MUDLET_VERSION` in `secure/misc/mudlet.c` auf denselben Wert setzen
+   und danach nur dieses Objekt neu laden. Shells und Spieler bleiben unberührt: Die neue
+   Version kommt beim nächsten Login, wer schon eingeloggt ist, holt sie mit `gui an`.
 
 Der Server schickt beim Login per GMCP `Client.GUI` mit Version und Adresse
 `https://raw.githubusercontent.com/Hutschat/EL_mudlet/paket-v<Version>/Efferdland.mpackage`.
