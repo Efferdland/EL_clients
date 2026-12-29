@@ -15,6 +15,9 @@ function G.resize()
   if G.right and not G.hidden then
     local w = getMainWindowSize()
     setBorderRight(G.narrow and G.narrowWidth or math.floor(w * G.width))
+    if G.expUpdate then
+      G.expUpdate()  -- Text haengt von der Breite ab
+    end
   end
 end
 
@@ -471,7 +474,8 @@ function G.vitalsUpdate()
 end
 
 -- Der Balken zeigt den Weg durch die aktuelle Stufe. Ein Server ohne
--- EL.char.exp schickt nichts, dann bleibt er leer.
+-- EL.char.exp schickt nichts, dann bleibt er leer. Ist der Balken zu schmal
+-- fuer den ganzen Text, stehen dort nur Stufe und EP.
 function G.expUpdate()
   if not G.ep then
     return
@@ -481,15 +485,21 @@ function G.expUpdate()
   if type(e) == "table" then
     ep, von, bis = tonumber(e.ep) or 0, tonumber(e.von) or 0, tonumber(e.bis) or 0
   end
+  local stufe = type(e) == "table" and tonumber(e.stufe) or 0
+  local breite = G.narrow and G.narrowWidth or getMainWindowSize() * G.width
+  local kurz = string.format("Stufe %d, EP %d", stufe, ep)
+  local function zeile(rest)
+    return "<center>" .. kurz .. (breite >= 360 and ", " .. rest or "") .. "</center>"
+  end
   if type(e) == "table" and tonumber(e.max) == 1 then
-    G.ep:setValue(1, 1, string.format("<center>EP: %d, höchste Stufe</center>", ep))
+    G.ep:setValue(1, 1, zeile("höchste Stufe"))
     return
   end
   if bis <= von then
     G.ep:setValue(0, 1, "<center>EP</center>")
     return
   end
-  local rest, stufe = bis - ep, tonumber(e.stufe) or 0
+  local rest = bis - ep
   -- aufstieg: hoechste jetzt erreichbare Stufe, rechnet das MUD aus
   local ziel = tonumber(e.aufstieg) or 0
   local text = "Punkte reichen für Stufe " .. (stufe + 1)
@@ -498,8 +508,7 @@ function G.expUpdate()
   elseif ziel > stufe then
     text = string.format("Aufstieg bis Stufe %d möglich", ziel)
   end
-  G.ep:setValue(math.max(math.min(ep, bis) - von, 0), bis - von,
-    string.format("<center>EP: %d, %s</center>", ep, text))
+  G.ep:setValue(math.max(math.min(ep, bis) - von, 0), bis - von, zeile(text))
 end
 
 EL.on("gmcp.Char.Vitals", G.vitalsUpdate)
