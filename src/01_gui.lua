@@ -179,9 +179,12 @@ end
 local function updateButtons()
   G.btnNow:setStyleSheet(G.styleBtn)
   G.btnNow:echo("<center>Was nun?</center>")
+  -- Tauschen geht nur, wenn beide in der Spalte sind. Sonst holt der Knopf
+  -- die eigenen Fenster zurueck auf den Bildschirm.
   local both = not (G.state.karte or G.state.ebenen)
-  G.btnSwap:setStyleSheet(both and G.styleBtn or G.styleBtnOff)
-  G.btnSwap:echo("<center>Tauschen</center>")
+  G.btnSwap:setStyleSheet(G.styleBtn)
+  G.btnSwap:echo("<center>" .. (both and "Tauschen" or "Fenster holen")
+                 .. "</center>")
   for key, btn in pairs({ karte = G.btnMap, ebenen = G.btnChat }) do
     btn:setStyleSheet(G.styleBtn)
     btn:echo("<center>" .. PANES[key].title
@@ -253,9 +256,58 @@ function G.arrange()
   updateButtons()
 end
 
+-- Eigene Fenster sichtbar neben die linke obere Ecke von Mudlet stellen.
+-- Mudlet verraet weder seinen Platz auf dem Bildschirm noch die Groesse der
+-- Bildschirme. Ein neues Hilfsfenster, das kurz links angedockt und dann
+-- geloest wird, bleibt aber an seinem Platz stehen, und den kann man ab
+-- Mudlet 5.0 auslesen. Aeltere Mudlets nehmen die Startposition.
+function G.fetchWindows(keys)
+  local function put(x, y)
+    for i, key in ipairs(keys) do
+      local win = G.win and G.win[key]
+      if win and G.state[key] then
+        win:show()
+        win:setDockPosition("floating")
+        win:resize(500, 450)
+        -- nicht ueber Geyser, siehe floatPane()
+        moveWindow(win.name, x and x + i * 60 or PANES[key].x,
+                   y and y + i * 60 or PANES[key].y)
+      end
+    end
+    G.rememberWindows()
+  end
+  if not getWindowGeometry then
+    put()
+    return
+  end
+  -- jedes Mal ein neuer Name: Nur beim ersten Loesen bleibt der Platz gleich
+  G.probe = (G.probe or 0) + 1
+  local probe = "EL.fenster.suche" .. G.probe
+  openUserWindow(probe, false, true, "left")
+  tempTimer(0.1, function()
+    openUserWindow(probe, false, true, "floating")
+    local x, y = getWindowGeometry(probe)
+    closeUserWindow(probe)
+    put(tonumber(x), tonumber(y))
+  end)
+end
+
+-- Gemerkte Plaetze vergessen, z.B. wenn ein Bildschirm fehlt
+function G.resetWindows()
+  G.state.fenster = {}
+  local keys = {}
+  for _, key in ipairs({ "karte", "ebenen" }) do
+    if G.state[key] then
+      keys[#keys + 1] = key
+    end
+  end
+  G.fetchWindows(keys)
+end
+
 function G.swap()
   if G.state.karte or G.state.ebenen then
-    return   -- nur eins von beiden in der Spalte, nichts zu tauschen
+    G.resetWindows()   -- der Knopf heisst dann "Fenster holen"
+    return
   end
   G.state.tausch = not G.state.tausch
   G.arrange()
@@ -266,6 +318,9 @@ function G.toggleFloat(key)
   G.rememberWindows()
   G.state[key] = not G.state[key]
   G.arrange()
+  if G.state[key] and not (G.state.fenster and G.state.fenster[key]) then
+    G.fetchWindows({ key })   -- noch kein Platz gemerkt
+  end
   G.saveState()
 end
 
