@@ -25,7 +25,7 @@ In Mudlet einfach ein neues Profil mit Server `efferdland.de` und Port `31415` a
 
 Beim ersten Login mit Mudlet installiert sich das Paket automatisch und hält sich selbst aktuell:
 
-- **Balken** für Lebenspunkte, Magiepunkte und Gift
+- **Balken** für Lebenspunkte, Magiepunkte und Gift, dazu die Erfahrungspunkte bis zur nächsten Stufe
 - **Karte**, die sich beim Laufen selbst zeichnet. Mittwelt und bis zu zehn Räume am eigenen Rassenstartpunkt sind von Anfang an kartiert; der Rest wächst mit dem Kartierskill deines Charakters. Die ganze Welt ist eine zusammenhängende Karte, auch Gilden hängen direkt an ihrem Eingang.
 - **Ebenen-Fenster** mit einem Reiter je Ebene, damit kein Gespräch im Spieltext untergeht
 - **Was nun?**: Der Knopf über der Karte schickt den Befehl `wasnun` und sagt dir, was du als Nächstes tun kannst.

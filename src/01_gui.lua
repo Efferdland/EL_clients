@@ -9,7 +9,7 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 6
+G.layout = 7
 
 function G.resize()
   if G.right and not G.hidden then
@@ -72,11 +72,11 @@ function G.saveState()
   pcall(table.save, stateFile(), G.state)
 end
 
--- Unter Balken und Knopfzeile bleiben 93% der Spalte fuer Karte und Ebenen.
-local TOP, FULL = 7, 93
+-- Unter Balken und Knopfzeile bleiben 90% der Spalte fuer Karte und Ebenen.
+local TOP, FULL = 10, 90
 local PANES = {
-  karte  = { box = "mapBox",  title = "Karte",  share = 57, x = 80,  y = 80 },
-  ebenen = { box = "chatBox", title = "Ebenen", share = 36, x = 140, y = 140 },
+  karte  = { box = "mapBox",  title = "Karte",  share = 55, x = 80,  y = 80 },
+  ebenen = { box = "chatBox", title = "Ebenen", share = 35, x = 140, y = 140 },
 }
 
 local function place(pane, parent, y, height)
@@ -192,13 +192,13 @@ local function updateButtons()
   end
 end
 
--- Balken und Knoepfe: normal drei Balken und darunter vier Knoepfe
--- nebeneinander ueber der vollen Spalte.
+-- Balken und Knoepfe: normal drei Balken nebeneinander, darunter die
+-- Erfahrungspunkte ueber die volle Breite und dann vier Knoepfe.
 -- Sind Karte und Ebenen beide abgekoppelt, wird die Spalte schmal, und
 -- alles steht untereinander.
 local function arrangeBars()
   G.narrow = G.state.karte and G.state.ebenen
-  local bars = { G.hp, G.sp, G.gift, G.btnNow, G.btnSwap, G.btnMap, G.btnChat }
+  local bars = { G.hp, G.sp, G.gift, G.ep, G.btnNow, G.btnSwap, G.btnMap, G.btnChat }
   if G.narrow then
     G.right:move("-" .. G.narrowWidth .. "px", 0)
     G.right:resize(G.narrowWidth .. "px", "100%")
@@ -214,8 +214,11 @@ local function arrangeBars()
       if i <= 3 then
         b:move((i - 1) * 33 .. "%", "0%")
         b:resize(i == 3 and "34%" or "33%", "4%")
+      elseif i == 4 then
+        b:move("0%", "4%")
+        b:resize("100%", "3%")
       else
-        b:move((i - 4) * 25 .. "%", "4%")
+        b:move((i - 5) * 25 .. "%", "7%")
         b:resize("25%", "3%")
       end
     end
@@ -338,6 +341,11 @@ local function buildNow()
   G.btnNow = button("wasnun." .. G.layout, function() send("wasnun") end)
 end
 
+-- Erfahrungspunkte seit Beginn der Stufe
+local function buildExp()
+  G.ep = gauge("ep." .. G.layout, G.right, 150, 110, 20)
+end
+
 -- Balken und Knoepfe, die Plaetze vergibt arrangeBars()
 local function buildBars()
   local sfx = "." .. G.layout
@@ -345,6 +353,7 @@ local function buildBars()
   G.hp   = gauge("hp" .. sfx,   G.right, 190, 30, 30)
   G.sp   = gauge("sp" .. sfx,   G.right, 40, 80, 200)
   G.gift = gauge("gift" .. sfx, G.right, 40, 150, 40)
+  buildExp()
   G.btnSwap = button("tausch" .. sfx, function() G.swap() end)
   G.btnMap  = button("karte" .. sfx, function() G.toggleFloat("karte") end)
   G.btnChat = button("ebenen" .. sfx, function() G.toggleFloat("ebenen") end)
@@ -361,13 +370,18 @@ function G.build()
     G.resize()
     return
   end
-  if G.right and G.builtLayout == 5 then
-    -- Update von 34.4.1: nur der Knopf "Was nun?" kommt dazu
+  if G.right and (G.builtLayout == 5 or G.builtLayout == 6) then
+    -- Update von 34.4.1: der Knopf "Was nun?" kommt dazu,
+    -- Update von 34.6.0: nur der Balken fuer die Erfahrungspunkte
     G.right:show()
+    if G.builtLayout == 5 then
+      buildNow()
+    end
     G.builtLayout = G.layout
     G.hidden = false
-    buildNow()
+    buildExp()
     G.arrange()
+    G.expUpdate()
     return
   end
   if G.right and G.builtLayout == 4 then
@@ -381,6 +395,7 @@ function G.build()
     buildBars()
     G.arrange()
     G.vitalsUpdate()
+    G.expUpdate()
     return
   end
   if G.right then
@@ -399,7 +414,7 @@ function G.build()
 
   -- Karte und Legende stecken in einem Behaelter und wandern zusammen
   G.mapBox = Geyser.Container:new({
-    name = "EL.mapbox" .. sfx, x = 0, y = "7%", width = "100%", height = "57%",
+    name = "EL.mapbox" .. sfx, x = 0, y = "10%", width = "100%", height = "55%",
   }, G.right)
   G.mapper = Geyser.Mapper:new({
     name = "EL.mapper", x = 0, y = 0, width = "100%", height = "93%",
@@ -412,12 +427,13 @@ function G.build()
   G.legend:echo(legendText())
 
   G.chatBox = Geyser.Container:new({
-    name = "EL.chatbox" .. sfx, x = 0, y = "64%", width = "100%", height = "36%",
+    name = "EL.chatbox" .. sfx, x = 0, y = "65%", width = "100%", height = "35%",
   }, G.right)
 
   G.hidden = false
   G.resize()
   G.vitalsUpdate()
+  G.expUpdate()
   if EL.chat and EL.chat.build then
     EL.chat.build(G.chatBox)
   end
@@ -454,7 +470,29 @@ function G.vitalsUpdate()
   setGauge(G.gift, "Gift", v.poison, v.maxpoison)
 end
 
+-- Der Balken zeigt den Weg durch die aktuelle Stufe. Ein Server ohne
+-- EL.char.exp schickt nichts, dann bleibt er leer.
+function G.expUpdate()
+  if not G.ep then
+    return
+  end
+  local e = gmcp.EL and gmcp.EL.char and gmcp.EL.char.exp
+  local ep, von, bis = 0, 0, 0
+  if type(e) == "table" then
+    ep, von, bis = tonumber(e.ep) or 0, tonumber(e.von) or 0, tonumber(e.bis) or 0
+  end
+  if bis <= von then
+    G.ep:setValue(0, 1, "<center>EP</center>")
+    return
+  end
+  local rest = bis - ep
+  G.ep:setValue(math.max(math.min(ep, bis) - von, 0), bis - von,
+    string.format("<center>EP: %d / %d (%s)</center>", ep, bis,
+      rest > 0 and string.format("noch %d", rest) or "Aufstieg möglich"))
+end
+
 EL.on("gmcp.Char.Vitals", G.vitalsUpdate)
+EL.on("gmcp.EL.char.exp", G.expUpdate)
 EL.on("sysWindowResizeEvent", G.resize)
 EL.on("sysExitEvent", G.rememberWindows)
 EL.on("sysDisconnectionEvent", G.rememberWindows)

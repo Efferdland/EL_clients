@@ -25,7 +25,7 @@ In Mudlet, create a new profile with server `efferdland.de` and port `31415` (or
 
 On your first login with Mudlet the package installs itself and keeps itself up to date:
 
-- **Gauges** for hit points, spell points and poison
+- **Gauges** for hit points, spell points and poison, plus experience points towards the next level
 - **A map** that draws itself as you walk. Mittwelt and up to ten rooms around your race's starting point are mapped from the start; the rest grows with your character's mapping skill. The whole world is one connected map; guilds hang directly off their entrance.
 - **A channel window** with one tab per channel, so no conversation scrolls away in the game text
 - **Your own arrangement**: the buttons above the map swap map and channels or pop either one out into its own window. With both detached, the right column becomes narrow. Mudlet remembers your choice. If a window gets lost, for example after unplugging a monitor, "Fenster holen" (fetch windows) brings it back next to Mudlet. The detached channel window has font size buttons (A-, A+) and its own input line: text goes to the selected tab's channel; in the "Alle" (all) tab you name the channel as in the game (`-allgemein Hello`). The detached map window has an input line, too: commands typed there go straight to the game, so you can walk without switching windows.
