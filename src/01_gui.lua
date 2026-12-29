@@ -481,14 +481,25 @@ function G.expUpdate()
   if type(e) == "table" then
     ep, von, bis = tonumber(e.ep) or 0, tonumber(e.von) or 0, tonumber(e.bis) or 0
   end
+  if type(e) == "table" and tonumber(e.max) == 1 then
+    G.ep:setValue(1, 1, string.format("<center>EP: %d, höchste Stufe</center>", ep))
+    return
+  end
   if bis <= von then
     G.ep:setValue(0, 1, "<center>EP</center>")
     return
   end
-  local rest = bis - ep
+  local rest, stufe = bis - ep, tonumber(e.stufe) or 0
+  -- aufstieg: hoechste jetzt erreichbare Stufe, rechnet das MUD aus
+  local ziel = tonumber(e.aufstieg) or 0
+  local text = "Punkte reichen für Stufe " .. (stufe + 1)
+  if rest > 0 then
+    text = string.format("noch %d bis Stufe %d", rest, stufe + 1)
+  elseif ziel > stufe then
+    text = string.format("Aufstieg bis Stufe %d möglich", ziel)
+  end
   G.ep:setValue(math.max(math.min(ep, bis) - von, 0), bis - von,
-    string.format("<center>EP: %d / %d (%s)</center>", ep, bis,
-      rest > 0 and string.format("noch %d", rest) or "Aufstieg möglich"))
+    string.format("<center>EP: %d, %s</center>", ep, text))
 end
 
 EL.on("gmcp.Char.Vitals", G.vitalsUpdate)
