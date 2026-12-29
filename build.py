@@ -2,7 +2,7 @@
 """Baut Efferdland.mpackage aus src/*.lua.
 
 Aufruf: python3 build.py
-Danach VERSION und EL_MUDLET_VERSION in EL_mudlib (sys/player/gmcp.h)
+Danach VERSION und MUDLET_VERSION in EL_mudlib (secure/misc/mudlet.c)
 gleich halten, sonst aktualisiert Mudlet das Paket nicht.
 """
 import pathlib
