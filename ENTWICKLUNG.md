@@ -3,7 +3,7 @@
 ## Inhalt
 - `src/*.lua`: Skripte des Pakets, in Namensreihenfolge geladen
   - `00_init.lua`: Grundgerüst, Event-Handler, Reaktion auf `gui aus`
-  - `01_gui.lua`: rechte Spalte mit Balken (LP, MP, Gift) aus `Char.Vitals` und Erfahrungspunkten aus `EL.char.exp`, Knopf „Was nun?“ (Befehl `wasnun`), Knöpfe zum Tauschen und Abkoppeln (`G.arrange`), „Fenster holen“ statt „Tauschen“, sobald etwas abgekoppelt ist (`G.fetchWindows`), Eingabezeile im abgekoppelten Kartenfenster (`G.mapSend`); die Wahl liegt in `efferdland_fenster.lua` im Mudlet-Profil
+  - `01_gui.lua`: Statuszeile über dem Text mit LP, MP, Gift aus `Char.Vitals` und Stufe und Erfahrungspunkten aus `EL.char.exp` (`G.arrangeStatus`, `G.statusUpdate`; Texte und Reihenfolge wie im Webclient), rechte Spalte mit Knopf „Was nun?“ (Befehl `wasnun`), Knöpfe zum Tauschen und Abkoppeln (`G.arrange`), „Fenster holen“ statt „Tauschen“, sobald etwas abgekoppelt ist (`G.fetchWindows`), Eingabezeile im abgekoppelten Kartenfenster (`G.mapSend`); die Wahl liegt in `efferdland_fenster.lua` im Mudlet-Profil
   - `02_chat.lua`: Ebenen-Fenster mit Reitern aus `Comm.Channel.Text`, Eingabezeile im abgekoppelten Fenster (`C.send`)
   - `03_mapper.lua`: Karte aus `Room.Info`, Speedwalk
   - `04_karte.lua`: Anfängergebiet Mittwelt (erzeugt von `tools/karte_mittwelt.py`)

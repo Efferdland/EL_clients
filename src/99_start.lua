@@ -15,4 +15,4 @@ EL.map.showNumbers()
 -- Freie Startkarte, aktuellen Raum und Balken deshalb gleich auswerten.
 EL.map.karteFrei()
 EL.map.update()
-EL.gui.vitalsUpdate()
+EL.gui.statusUpdate()
