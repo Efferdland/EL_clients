@@ -10,7 +10,7 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 10
+G.layout = 11
 
 G.statusHeight = 34   -- Hoehe der Statuszeile in Pixeln, mit Trennlinie
 G.statusLine = 3      -- davon die goldene Trennlinie zum Text
@@ -345,7 +345,8 @@ local function buildButtons()
 end
 
 -- Knopfleiste: Beschriftung, kurze Beschriftung und Befehl. "nn" kennt das
--- Spiel nur, wenn man die Zeitung bei sich hat.
+-- Spiel nur, wenn man die Zeitung bei sich hat. "Weiter" ist die Entertaste,
+-- "Abbrechen" beendet das Blaettern (More).
 local BAR = {
   { "Info",         "Info",     "info" },
   { "Schau",        "Schau",    "schau" },
@@ -355,6 +356,8 @@ local BAR = {
   { "Neue Artikel", "Artikel",  "nn" },
   { "Was nun?",     "Was nun?", "wasnun" },
   { "Hilfe",        "Hilfe",    "hilfe" },
+  { "Weiter",       "Weiter",   "" },
+  { "Abbrechen",    "Abbruch",  "q" },
 }
 
 local BAR_STYLE = [[
@@ -378,19 +381,19 @@ local function buildBar()
   G.barButtons = {}
   for i, def in ipairs(BAR) do
     local b = Geyser.Label:new({
-      name = "EL.leiste." .. def[3] .. sfx, x = 0, y = 0, width = 10, height = 10,
+      name = "EL.leiste.knopf" .. i .. sfx, x = 0, y = 0, width = 10, height = 10,
     }, G.bar)
     b:setStyleSheet(BAR_STYLE)
-    b:setClickCallback(function() send(def[3]) end)
+    b:setClickCallback(function() send(def[3], def[3] ~= "") end)
     G.barButtons[i] = b
   end
 end
 
--- width = Breite des Textfensters. Unter 900 Pixeln stehen die kurzen
--- Beschriftungen, unter 480 liegen die Knoepfe in zwei Reihen.
+-- width = Breite des Textfensters. Unter 1100 Pixeln stehen die kurzen
+-- Beschriftungen, unter 600 liegen die Knoepfe in zwei Reihen.
 function G.arrangeBar(width)
   width = math.max(width, 50)
-  local rows = width < 480 and 2 or 1
+  local rows = width < 600 and 2 or 1
   local cols = math.ceil(#BAR / rows)
   local total = G.barHeight * rows
   setBorderBottom(total)
@@ -405,8 +408,8 @@ function G.arrangeBar(width)
     local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
     b:move((gap + col * bw) .. "px", (G.statusLine + gap + row * bh) .. "px")
     b:resize((bw - gap) .. "px", (bh - gap) .. "px")
-    b:setFontSize(width < 680 and 8 or 10)
-    b:echo("<center>" .. BAR[i][width < 900 and 2 or 1] .. "</center>")
+    b:setFontSize(width < 850 and 8 or 10)
+    b:echo("<center>" .. BAR[i][width < 1100 and 2 or 1] .. "</center>")
   end
 end
 
