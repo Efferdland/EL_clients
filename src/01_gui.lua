@@ -10,7 +10,7 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 10
+G.layout = 12
 
 G.statusHeight = 34   -- Hoehe der Statuszeile in Pixeln, mit Trennlinie
 G.statusLine = 3      -- davon die goldene Trennlinie zum Text
@@ -345,7 +345,8 @@ local function buildButtons()
 end
 
 -- Knopfleiste: Beschriftung, kurze Beschriftung und Befehl. "nn" kennt das
--- Spiel nur, wenn man die Zeitung bei sich hat.
+-- Spiel nur, wenn man die Zeitung bei sich hat. "Weiter" ist die Entertaste,
+-- "Abbrechen" beendet das Blaettern (More).
 local BAR = {
   { "Info",         "Info",     "info" },
   { "Schau",        "Schau",    "schau" },
@@ -355,7 +356,47 @@ local BAR = {
   { "Neue Artikel", "Artikel",  "nn" },
   { "Was nun?",     "Was nun?", "wasnun" },
   { "Hilfe",        "Hilfe",    "hilfe" },
+  { "Weiter",       "Weiter",   "" },
+  { "Abbrechen",    "Abbruch",  "q" },
 }
+
+-- Beim Blaettern und im Editor wuerden die Spielbefehle ins Leere oder in
+-- den Text gehen. Dann stehen nur die passenden Knoepfe in der Leiste. Der
+-- dritte Wert ist eine Eingabe oder eine Funktion.
+local function abort()
+  local e = G.eingabe
+  send(type(e) == "table" and e.abbruch or "q")
+end
+BAR[#BAR][3] = abort
+
+local BARS = {
+  normal = BAR,
+  more = {
+    { "Weiter",    "Weiter",  "" },
+    { "Abbrechen", "Abbruch", abort },
+  },
+  editor = {
+    { "Text abschicken", "Abschicken", function() send(G.eingabe.fertig or "**") end },
+    { "Text verwerfen",  "Verwerfen",  function() G.setBar("verwerfen") end },
+  },
+  -- Rueckfrage, denn der Text ist danach weg
+  verwerfen = {
+    { "Wirklich verwerfen", "Verwerfen!",  abort },
+    { "Weiterschreiben",    "Weiter",      function() G.setBar("editor") end },
+  },
+}
+
+local function barClick(i)
+  local def = BARS[G.barMode or "normal"][i]
+  if not def then
+    return
+  end
+  if type(def[3]) == "function" then
+    def[3]()
+  else
+    send(def[3], def[3] ~= "")
+  end
+end
 
 local BAR_STYLE = [[
   QLabel { background-color: rgb(84,90,146); color: #f2ecdc; font-weight: bold;
@@ -376,22 +417,24 @@ local function buildBar()
     "background-color: rgb(52,56,92); border: 0px; border-top: %dpx solid #d8b365;",
     G.statusLine))
   G.barButtons = {}
-  for i, def in ipairs(BAR) do
+  for i in ipairs(BAR) do
     local b = Geyser.Label:new({
-      name = "EL.leiste." .. def[3] .. sfx, x = 0, y = 0, width = 10, height = 10,
+      name = "EL.leiste.knopf" .. i .. sfx, x = 0, y = 0, width = 10, height = 10,
     }, G.bar)
     b:setStyleSheet(BAR_STYLE)
-    b:setClickCallback(function() send(def[3]) end)
+    b:setClickCallback(function() barClick(i) end)
     G.barButtons[i] = b
   end
 end
 
--- width = Breite des Textfensters. Unter 900 Pixeln stehen die kurzen
--- Beschriftungen, unter 480 liegen die Knoepfe in zwei Reihen.
+-- width = Breite des Textfensters. Unter 1100 Pixeln stehen die kurzen
+-- Beschriftungen, unter 600 liegen die Knoepfe in zwei Reihen.
 function G.arrangeBar(width)
   width = math.max(width, 50)
-  local rows = width < 480 and 2 or 1
-  local cols = math.ceil(#BAR / rows)
+  G.barWidth = width
+  local bar = BARS[G.barMode or "normal"]
+  local rows = width < 600 and 2 or 1
+  local cols = math.ceil(#bar / rows)
   local total = G.barHeight * rows
   setBorderBottom(total)
   G.bar:move(0, "-" .. total .. "px")
@@ -400,14 +443,63 @@ function G.arrangeBar(width)
   G.barBack:resize("100%", "100%")
   local gap = 4
   local bw = math.floor((width - gap) / cols)
+  if bar ~= BAR then
+    bw = math.min(bw, 260)   -- wenige Knoepfe nicht ueber die ganze Breite
+  end
   local bh = math.floor((total - G.statusLine - gap) / rows)
   for i, b in ipairs(G.barButtons) do
-    local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
-    b:move((gap + col * bw) .. "px", (G.statusLine + gap + row * bh) .. "px")
-    b:resize((bw - gap) .. "px", (bh - gap) .. "px")
-    b:setFontSize(width < 680 and 8 or 10)
-    b:echo("<center>" .. BAR[i][width < 900 and 2 or 1] .. "</center>")
+    if bar[i] then
+      local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+      b:move((gap + col * bw) .. "px", (G.statusLine + gap + row * bh) .. "px")
+      b:resize((bw - gap) .. "px", (bh - gap) .. "px")
+      b:setFontSize(width < 850 and 8 or 10)
+      b:echo("<center>" .. bar[i][width < (bar == BAR and 1100 or 360) and 2 or 1] .. "</center>")
+      b:show()
+    else
+      b:hide()
+    end
   end
+end
+
+function G.setBar(mode)
+  if mode ~= G.barMode then
+    G.barMode = mode
+    if G.bar and not G.hidden and G.barWidth then
+      G.arrangeBar(G.barWidth)
+    end
+  end
+end
+
+-- Antwort des Spiels, worauf es gerade wartet. Ohne Antwort (aeltere
+-- Mudlib) bleibt die normale Leiste stehen.
+function G.eingabeUpdate()
+  G.eingabe = gmcp.EL and gmcp.EL.eingabe
+  local art = type(G.eingabe) == "table" and G.eingabe.art
+  if art == "editor" and G.barMode == "verwerfen" then
+    return   -- Rueckfrage stehen lassen
+  end
+  G.setBar((art == "more" or art == "editor") and art or "normal")
+end
+
+-- Nach jeder Eingabe nachfragen: einmal bald und einmal spaeter, falls die
+-- Verbindung oder der Befehl langsam war.
+function G.eingabeFragen()
+  for _, id in ipairs(G.eingabeTimer or {}) do
+    killTimer(id)
+  end
+  G.eingabeTimer = {}
+  for i, sek in ipairs({ 0.3, 1.5 }) do
+    G.eingabeTimer[i] = tempTimer(sek, function() sendGMCP("EL.eingabe") end)
+  end
+end
+
+function G.eingabeWeg()
+  for _, id in ipairs(G.eingabeTimer or {}) do
+    killTimer(id)
+  end
+  G.eingabeTimer = {}
+  G.eingabe = nil
+  G.setBar("normal")
 end
 
 -- Statuszeile ueber dem Text, Farben, Texte und Reihenfolge wie im
@@ -488,7 +580,7 @@ function G.build()
     G.status:show()
     G.bar:show()
     G.hidden = false
-    G.arrange()
+    G.arrange()   -- blendet auch ueberzaehlige Knoepfe wieder aus
     return
   end
   if G.right and G.builtLayout and G.builtLayout >= 4 and G.builtLayout < G.layout then
@@ -691,6 +783,9 @@ end
 EL.on("gmcp.Char.Vitals", G.statusUpdate)
 EL.on("gmcp.EL.char.exp", G.statusUpdate)
 EL.on("sysDisconnectionEvent", G.statusClear)
+EL.on("gmcp.EL.eingabe", G.eingabeUpdate)
+EL.on("sysDataSendRequest", G.eingabeFragen)
+EL.on("sysDisconnectionEvent", G.eingabeWeg)
 EL.on("sysWindowResizeEvent", G.resize)
 EL.on("sysExitEvent", G.rememberWindows)
 EL.on("sysDisconnectionEvent", G.rememberWindows)
