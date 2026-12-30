@@ -9,9 +9,10 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 8
+G.layout = 9
 
-G.statusHeight = 24   -- Hoehe der Statuszeile in Pixeln
+G.statusHeight = 34   -- Hoehe der Statuszeile in Pixeln, mit Trennlinie
+G.statusLine = 3      -- davon die goldene Trennlinie zum Text
 
 function G.resize()
   if G.right and not G.hidden then
@@ -30,7 +31,7 @@ local function gauge(name, parent, front, back)
   local css = "background-color: %s; border-radius: 3px;"
   gg.front:setStyleSheet(string.format(css, front))
   gg.back:setStyleSheet(string.format(css, back))
-  gg.text:setStyleSheet("color: white;")
+  gg.text:setStyleSheet("color: white; font-weight: bold;")
   gg:setFontSize(10)   -- Schriftgroesse im Stylesheet ueberschreibt Geyser
   return gg
 end
@@ -348,8 +349,8 @@ end
 
 -- Statuszeile ueber dem Text, Farben, Texte und Reihenfolge wie im
 -- Webclient (TinTin++, el.tin). Die Plaetze vergibt G.arrangeStatus().
-local BACKGROUND = "background-color: rgb(20,20,20); "
-local TEXT, GOLD, GREY = "#d9d3c3", "#d8b365", "#5d6470"
+-- Eigener Hintergrund und Trennlinie, damit sie sich vom Text abhebt.
+local TEXT, GOLD, GREY = "#f2ecdc", "#f0c468", "#a3abba"
 
 local function buildStatus()
   local sfx = "." .. G.layout
@@ -361,11 +362,15 @@ local function buildStatus()
     local l = Geyser.Label:new({
       name = "EL.status." .. name .. sfx, x = 0, y = 0, width = 10, height = "100%",
     }, G.status)
-    l:setStyleSheet(BACKGROUND .. "color: " .. TEXT .. ";")
+    l:setStyleSheet("background-color: transparent; color: " .. TEXT
+                    .. "; font-weight: bold;")
     l:setFontSize(10)
     return l
   end
   G.statusBack = label("grund")   -- zuerst, liegt also unter allem anderen
+  G.statusBack:setStyleSheet(string.format(
+    "background-color: rgb(52,56,92); border: 0px; border-bottom: %dpx solid #d8b365;",
+    G.statusLine))
   G.lpText, G.mpText, G.giftText = label("lp"), label("mp"), label("gift")
   G.epText = label("ep")
   G.hp   = gauge("hp" .. sfx,   G.status, "#a63a32", "#3a1f1f")
@@ -375,19 +380,20 @@ local function buildStatus()
 end
 
 -- Breiten in Pixeln: Beschriftung und Balken fuer LP, MP, Gift
-local STATUS_WIDE = { 28, 130, 40, 130, 46, 80 }
-local STATUS_MID  = { 28, 90, 40, 90, 46, 56 }
+local STATUS_WIDE = { 32, 130, 44, 130, 52, 80 }
+local STATUS_MID  = { 32, 90, 44, 90, 52, 56 }
 
--- width = Breite des Textfensters. Unter 640 Pixeln steht alles als Text in
--- einem Feld, unter 880 sind Balken und EP-Text kuerzer.
+-- width = Breite des Textfensters. Unter 680 Pixeln steht alles als Text in
+-- einem Feld, unter 930 sind Balken und EP-Text kuerzer.
 function G.arrangeStatus(width)
   width = math.max(width, 50)
-  G.statusMode = width >= 880 and "breit" or width >= 640 and "mittel"
-                 or width >= 430 and "schmal" or "winzig"
+  G.statusMode = width >= 930 and "breit" or width >= 680 and "mittel"
+                 or width >= 480 and "schmal" or "winzig"
   G.status:move(0, 0)
   G.status:resize(width .. "px", G.statusHeight .. "px")
   G.statusBack:move(0, 0)
   G.statusBack:resize("100%", "100%")
+  local inner = G.statusHeight - G.statusLine
   local parts = { G.lpText, G.hp, G.mpText, G.sp, G.giftText, G.gift }
   local sizes = G.statusMode == "breit" and STATUS_WIDE
                 or G.statusMode == "mittel" and STATUS_MID
@@ -396,9 +402,9 @@ function G.arrangeStatus(width)
     if sizes then
       part:show()
       -- ungerade: Beschriftung in voller Hoehe, gerade: Balken mit Rand
-      local rand = i % 2 == 0 and 3 or 0
+      local rand = i % 2 == 0 and 5 or 0
       part:move(x .. "px", rand .. "px")
-      part:resize(sizes[i] .. "px", (G.statusHeight - 2 * rand) .. "px")
+      part:resize(sizes[i] .. "px", (inner - 2 * rand) .. "px")
       x = x + sizes[i]
     else
       part:hide()
@@ -406,7 +412,7 @@ function G.arrangeStatus(width)
   end
   x = x + (sizes and 14 or 6)
   G.epText:move(x .. "px", 0)
-  G.epText:resize((width - x) .. "px", "100%")
+  G.epText:resize((width - x) .. "px", inner .. "px")
   G.statusUpdate()
 end
 
@@ -421,13 +427,13 @@ function G.build()
     G.arrange()
     return
   end
-  if G.right and G.builtLayout and G.builtLayout >= 4 and G.builtLayout <= 7 then
-    -- Update ab 34.0.0: Balken wandern in die Statuszeile, die Knoepfe
-    -- werden ersetzt. Karte und Ebenen bleiben, wo sie sind, auch in eigenen
+  if G.right and G.builtLayout and G.builtLayout >= 4 and G.builtLayout < G.layout then
+    -- Update ab 34.0.0: Statuszeile und Knoepfe werden ersetzt, alte
+    -- Balken aus der Spalte verschwinden. Karte und Ebenen bleiben, wo sie sind, auch in eigenen
     -- Fenstern.
     G.right:show()
     for _, key in ipairs({ "vitals", "buttons", "hp", "sp", "gift", "ep",
-                           "btnNow", "btnSwap", "btnMap", "btnChat" }) do
+                           "status", "btnNow", "btnSwap", "btnMap", "btnChat" }) do
       if G[key] then
         G[key]:hide()
         G[key] = nil
