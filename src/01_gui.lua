@@ -1,4 +1,5 @@
--- Oberflaeche: Statuszeile (LP, MP, Gift, EP) ueber dem Text, rechte Spalte
+-- Oberflaeche: Statuszeile (LP, MP, Gift, EP) ueber dem Text, Knopfleiste mit
+-- Spielbefehlen zwischen Text und Eingabezeile, rechte Spalte
 -- mit einer Knopfzeile, Karte und Ebenen-Fenster. Karte und Ebenen lassen
 -- sich tauschen und einzeln in ein eigenes Fenster abkoppeln.
 
@@ -9,10 +10,11 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 9
+G.layout = 10
 
 G.statusHeight = 34   -- Hoehe der Statuszeile in Pixeln, mit Trennlinie
 G.statusLine = 3      -- davon die goldene Trennlinie zum Text
+G.barHeight = 34      -- Hoehe einer Reihe der Knopfleiste, mit Trennlinie
 
 function G.resize()
   if G.right and not G.hidden then
@@ -22,6 +24,9 @@ function G.resize()
     if G.status then
       setBorderTop(G.statusHeight)
       G.arrangeStatus(w - right)
+    end
+    if G.bar then
+      G.arrangeBar(w - right)
     end
   end
 end
@@ -184,8 +189,6 @@ local function floatPane(key)
 end
 
 local function updateButtons()
-  G.btnNow:setStyleSheet(G.styleBtn)
-  G.btnNow:echo("<center>Was nun?</center>")
   -- Tauschen geht nur, wenn beide in der Spalte sind. Sonst holt der Knopf
   -- die eigenen Fenster zurueck auf den Bildschirm.
   local both = not (G.state.karte or G.state.ebenen)
@@ -199,11 +202,11 @@ local function updateButtons()
   end
 end
 
--- Vier Knoepfe nebeneinander ueber Karte und Ebenen. Sind beide
+-- Drei Knoepfe nebeneinander ueber Karte und Ebenen. Sind beide
 -- abgekoppelt, wird die Spalte schmal, und sie stehen untereinander.
 local function arrangeButtons()
   G.narrow = G.state.karte and G.state.ebenen
-  local buttons = { G.btnNow, G.btnSwap, G.btnMap, G.btnChat }
+  local buttons = { G.btnSwap, G.btnMap, G.btnChat }
   if G.narrow then
     G.right:move("-" .. G.narrowWidth .. "px", 0)
     G.right:resize(G.narrowWidth .. "px", "100%")
@@ -216,8 +219,8 @@ local function arrangeButtons()
     G.right:move("-" .. pct, 0)
     G.right:resize(pct, "100%")
     for i, b in ipairs(buttons) do
-      b:move((i - 1) * 25 .. "%", "0%")
-      b:resize("25%", TOP .. "%")
+      b:move((i - 1) * 33.33 .. "%", "0%")
+      b:resize("33.33%", TOP .. "%")
     end
   end
   G.resize()
@@ -333,18 +336,78 @@ local function button(name, callback)
   return b
 end
 
--- Fragt das Spiel nach dem naechsten Schritt (Befehl "wasnun")
-local function buildNow()
-  G.btnNow = button("wasnun." .. G.layout, function() send("wasnun") end)
-end
-
 -- Die Knoepfe, die Plaetze vergibt arrangeButtons()
 local function buildButtons()
   local sfx = "." .. G.layout
-  buildNow()
   G.btnSwap = button("tausch" .. sfx, function() G.swap() end)
   G.btnMap  = button("karte" .. sfx, function() G.toggleFloat("karte") end)
   G.btnChat = button("ebenen" .. sfx, function() G.toggleFloat("ebenen") end)
+end
+
+-- Knopfleiste: Beschriftung, kurze Beschriftung und Befehl. "nn" kennt das
+-- Spiel nur, wenn man die Zeitung bei sich hat.
+local BAR = {
+  { "Info",         "Info",     "info" },
+  { "Schau",        "Schau",    "schau" },
+  { "Ausgänge",     "Ausg.",    "ausgaenge" },
+  { "Inventar",     "Inv.",     "inv" },
+  { "Wer ist da?",  "Wer?",     "kwer" },
+  { "Neue Artikel", "Artikel",  "nn" },
+  { "Was nun?",     "Was nun?", "wasnun" },
+  { "Hilfe",        "Hilfe",    "hilfe" },
+}
+
+local BAR_STYLE = [[
+  QLabel { background-color: rgb(84,90,146); color: #f2ecdc; font-weight: bold;
+           border: 1px solid #d8b365; border-radius: 4px; }
+  QLabel::hover { background-color: rgb(122,130,196); }
+]]
+
+local function buildBar()
+  local sfx = "." .. G.layout
+  G.bar = Geyser.Container:new({
+    name = "EL.leiste" .. sfx, x = 0, y = "-" .. G.barHeight .. "px",
+    width = "68%", height = G.barHeight .. "px",
+  })
+  G.barBack = Geyser.Label:new({
+    name = "EL.leiste.grund" .. sfx, x = 0, y = 0, width = "100%", height = "100%",
+  }, G.bar)
+  G.barBack:setStyleSheet(string.format(
+    "background-color: rgb(52,56,92); border: 0px; border-top: %dpx solid #d8b365;",
+    G.statusLine))
+  G.barButtons = {}
+  for i, def in ipairs(BAR) do
+    local b = Geyser.Label:new({
+      name = "EL.leiste." .. def[3] .. sfx, x = 0, y = 0, width = 10, height = 10,
+    }, G.bar)
+    b:setStyleSheet(BAR_STYLE)
+    b:setClickCallback(function() send(def[3]) end)
+    G.barButtons[i] = b
+  end
+end
+
+-- width = Breite des Textfensters. Unter 900 Pixeln stehen die kurzen
+-- Beschriftungen, unter 480 liegen die Knoepfe in zwei Reihen.
+function G.arrangeBar(width)
+  width = math.max(width, 50)
+  local rows = width < 480 and 2 or 1
+  local cols = math.ceil(#BAR / rows)
+  local total = G.barHeight * rows
+  setBorderBottom(total)
+  G.bar:move(0, "-" .. total .. "px")
+  G.bar:resize(width .. "px", total .. "px")
+  G.barBack:move(0, 0)
+  G.barBack:resize("100%", "100%")
+  local gap = 4
+  local bw = math.floor((width - gap) / cols)
+  local bh = math.floor((total - G.statusLine - gap) / rows)
+  for i, b in ipairs(G.barButtons) do
+    local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+    b:move((gap + col * bw) .. "px", (G.statusLine + gap + row * bh) .. "px")
+    b:resize((bw - gap) .. "px", (bh - gap) .. "px")
+    b:setFontSize(width < 680 and 8 or 10)
+    b:echo("<center>" .. BAR[i][width < 900 and 2 or 1] .. "</center>")
+  end
 end
 
 -- Statuszeile ueber dem Text, Farben, Texte und Reihenfolge wie im
@@ -423,17 +486,18 @@ function G.build()
     end
     G.right:show()
     G.status:show()
+    G.bar:show()
     G.hidden = false
     G.arrange()
     return
   end
   if G.right and G.builtLayout and G.builtLayout >= 4 and G.builtLayout < G.layout then
-    -- Update ab 34.0.0: Statuszeile und Knoepfe werden ersetzt, alte
+    -- Update ab 34.0.0: Statuszeile, Knopfleiste und Knoepfe werden ersetzt, alte
     -- Balken aus der Spalte verschwinden. Karte und Ebenen bleiben, wo sie sind, auch in eigenen
     -- Fenstern.
     G.right:show()
     for _, key in ipairs({ "vitals", "buttons", "hp", "sp", "gift", "ep",
-                           "status", "btnNow", "btnSwap", "btnMap", "btnChat" }) do
+                           "status", "bar", "btnNow", "btnSwap", "btnMap", "btnChat" }) do
       if G[key] then
         G[key]:hide()
         G[key] = nil
@@ -442,6 +506,7 @@ function G.build()
     G.builtLayout = G.layout
     G.hidden = false
     buildStatus()
+    buildBar()
     buildButtons()
     G.arrange()
     return
@@ -451,6 +516,9 @@ function G.build()
     G.right:hide()
     if G.status then
       G.status:hide()
+    end
+    if G.bar then
+      G.bar:hide()
     end
   end
   loadState()
@@ -462,6 +530,7 @@ function G.build()
     name = "EL.right" .. sfx, x = "-" .. pct, y = 0, width = pct, height = "100%",
   })
   buildStatus()
+  buildBar()
   buildButtons()
 
   -- Karte und Legende stecken in einem Behaelter und wandern zusammen
@@ -500,6 +569,10 @@ function G.remove()
   if G.status then
     G.status:hide()
     setBorderTop(0)
+  end
+  if G.bar then
+    G.bar:hide()
+    setBorderBottom(0)
   end
   G.hidden = true
   setBorderRight(0)
