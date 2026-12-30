@@ -1,6 +1,6 @@
--- Oberflaeche: rechte Spalte mit einer Zeile Balken, einer Knopfzeile,
--- Karte und Ebenen-Fenster. Karte und Ebenen lassen sich tauschen und
--- einzeln in ein eigenes Fenster abkoppeln.
+-- Oberflaeche: Statuszeile (LP, MP, Gift, EP) ueber dem Text, rechte Spalte
+-- mit einer Knopfzeile, Karte und Ebenen-Fenster. Karte und Ebenen lassen
+-- sich tauschen und einzeln in ein eigenes Fenster abkoppeln.
 
 EL.gui = EL.gui or {}
 local G = EL.gui
@@ -9,26 +9,29 @@ G.width = 0.32   -- Anteil der rechten Spalte am Fenster
 G.narrowWidth = 150   -- Breite in Pixeln, wenn Karte und Ebenen abgekoppelt sind
 -- Bei jeder Aenderung am Aufbau hochzaehlen: EL bleibt beim Paket-Update
 -- erhalten, sonst wuerde nur die alte Oberflaeche wieder eingeblendet.
-G.layout = 7
+G.layout = 8
+
+G.statusHeight = 24   -- Hoehe der Statuszeile in Pixeln
 
 function G.resize()
   if G.right and not G.hidden then
     local w = getMainWindowSize()
-    setBorderRight(G.narrow and G.narrowWidth or math.floor(w * G.width))
-    if G.expUpdate then
-      G.expUpdate()  -- Text haengt von der Breite ab
+    local right = G.narrow and G.narrowWidth or math.floor(w * G.width)
+    setBorderRight(right)
+    if G.status then
+      setBorderTop(G.statusHeight)
+      G.arrangeStatus(w - right)
     end
   end
 end
 
-local function gauge(name, parent, r, g, b)
+local function gauge(name, parent, front, back)
   local gg = Geyser.Gauge:new({ name = "EL." .. name }, parent)
-  gg.front:setStyleSheet(string.format(
-    "background-color: rgb(%d,%d,%d); border-radius: 3px; margin: 1px;", r, g, b))
-  gg.back:setStyleSheet(string.format(
-    "background-color: rgb(%d,%d,%d); border-radius: 3px; margin: 1px;",
-    math.floor(r / 4), math.floor(g / 4), math.floor(b / 4)))
-  gg.text:setStyleSheet("color: white; font-weight: bold;")
+  local css = "background-color: %s; border-radius: 3px;"
+  gg.front:setStyleSheet(string.format(css, front))
+  gg.back:setStyleSheet(string.format(css, back))
+  gg.text:setStyleSheet("color: white;")
+  gg:setFontSize(10)   -- Schriftgroesse im Stylesheet ueberschreibt Geyser
   return gg
 end
 
@@ -75,11 +78,11 @@ function G.saveState()
   pcall(table.save, stateFile(), G.state)
 end
 
--- Unter Balken und Knopfzeile bleiben 90% der Spalte fuer Karte und Ebenen.
-local TOP, FULL = 10, 90
+-- Unter der Knopfzeile bleiben 97% der Spalte fuer Karte und Ebenen.
+local TOP, FULL = 3, 97
 local PANES = {
-  karte  = { box = "mapBox",  title = "Karte",  share = 55, x = 80,  y = 80 },
-  ebenen = { box = "chatBox", title = "Ebenen", share = 35, x = 140, y = 140 },
+  karte  = { box = "mapBox",  title = "Karte",  share = 60, x = 80,  y = 80 },
+  ebenen = { box = "chatBox", title = "Ebenen", share = 37, x = 140, y = 140 },
 }
 
 local function place(pane, parent, y, height)
@@ -195,17 +198,15 @@ local function updateButtons()
   end
 end
 
--- Balken und Knoepfe: normal drei Balken nebeneinander, darunter die
--- Erfahrungspunkte ueber die volle Breite und dann vier Knoepfe.
--- Sind Karte und Ebenen beide abgekoppelt, wird die Spalte schmal, und
--- alles steht untereinander.
-local function arrangeBars()
+-- Vier Knoepfe nebeneinander ueber Karte und Ebenen. Sind beide
+-- abgekoppelt, wird die Spalte schmal, und sie stehen untereinander.
+local function arrangeButtons()
   G.narrow = G.state.karte and G.state.ebenen
-  local bars = { G.hp, G.sp, G.gift, G.ep, G.btnNow, G.btnSwap, G.btnMap, G.btnChat }
+  local buttons = { G.btnNow, G.btnSwap, G.btnMap, G.btnChat }
   if G.narrow then
     G.right:move("-" .. G.narrowWidth .. "px", 0)
     G.right:resize(G.narrowWidth .. "px", "100%")
-    for i, b in ipairs(bars) do
+    for i, b in ipairs(buttons) do
       b:move(0, (i - 1) * 30 .. "px")
       b:resize("100%", "28px")
     end
@@ -213,17 +214,9 @@ local function arrangeBars()
     local pct = math.floor(G.width * 100) .. "%"
     G.right:move("-" .. pct, 0)
     G.right:resize(pct, "100%")
-    for i, b in ipairs(bars) do
-      if i <= 3 then
-        b:move((i - 1) * 33 .. "%", "0%")
-        b:resize(i == 3 and "34%" or "33%", "4%")
-      elseif i == 4 then
-        b:move("0%", "4%")
-        b:resize("100%", "3%")
-      else
-        b:move((i - 5) * 25 .. "%", "7%")
-        b:resize("25%", "3%")
-      end
+    for i, b in ipairs(buttons) do
+      b:move((i - 1) * 25 .. "%", "0%")
+      b:resize("25%", TOP .. "%")
     end
   end
   G.resize()
@@ -242,7 +235,7 @@ function G.arrange()
       end
     end
   end
-  arrangeBars()
+  arrangeButtons()
   local y = TOP
   for _, key in ipairs(st.tausch and { "ebenen", "karte" } or { "karte", "ebenen" }) do
     if not st[key] then
@@ -344,22 +337,77 @@ local function buildNow()
   G.btnNow = button("wasnun." .. G.layout, function() send("wasnun") end)
 end
 
--- Erfahrungspunkte seit Beginn der Stufe
-local function buildExp()
-  G.ep = gauge("ep." .. G.layout, G.right, 150, 110, 20)
-end
-
--- Balken und Knoepfe, die Plaetze vergibt arrangeBars()
-local function buildBars()
+-- Die Knoepfe, die Plaetze vergibt arrangeButtons()
+local function buildButtons()
   local sfx = "." .. G.layout
   buildNow()
-  G.hp   = gauge("hp" .. sfx,   G.right, 190, 30, 30)
-  G.sp   = gauge("sp" .. sfx,   G.right, 40, 80, 200)
-  G.gift = gauge("gift" .. sfx, G.right, 40, 150, 40)
-  buildExp()
   G.btnSwap = button("tausch" .. sfx, function() G.swap() end)
   G.btnMap  = button("karte" .. sfx, function() G.toggleFloat("karte") end)
   G.btnChat = button("ebenen" .. sfx, function() G.toggleFloat("ebenen") end)
+end
+
+-- Statuszeile ueber dem Text, Farben, Texte und Reihenfolge wie im
+-- Webclient (TinTin++, el.tin). Die Plaetze vergibt G.arrangeStatus().
+local BACKGROUND = "background-color: rgb(20,20,20); "
+local TEXT, GOLD, GREY = "#d9d3c3", "#d8b365", "#5d6470"
+
+local function buildStatus()
+  local sfx = "." .. G.layout
+  G.status = Geyser.Container:new({
+    name = "EL.status" .. sfx, x = 0, y = 0, width = "68%",
+    height = G.statusHeight .. "px",
+  })
+  local function label(name)
+    local l = Geyser.Label:new({
+      name = "EL.status." .. name .. sfx, x = 0, y = 0, width = 10, height = "100%",
+    }, G.status)
+    l:setStyleSheet(BACKGROUND .. "color: " .. TEXT .. ";")
+    l:setFontSize(10)
+    return l
+  end
+  G.statusBack = label("grund")   -- zuerst, liegt also unter allem anderen
+  G.lpText, G.mpText, G.giftText = label("lp"), label("mp"), label("gift")
+  G.epText = label("ep")
+  G.hp   = gauge("hp" .. sfx,   G.status, "#a63a32", "#3a1f1f")
+  G.sp   = gauge("sp" .. sfx,   G.status, "#3560a8", "#1b2742")
+  G.gift = gauge("gift" .. sfx, G.status, "#4d8a3a", "#1f2e1d")
+  G.lpLow = false
+end
+
+-- Breiten in Pixeln: Beschriftung und Balken fuer LP, MP, Gift
+local STATUS_WIDE = { 28, 130, 40, 130, 46, 80 }
+local STATUS_MID  = { 28, 90, 40, 90, 46, 56 }
+
+-- width = Breite des Textfensters. Unter 640 Pixeln steht alles als Text in
+-- einem Feld, unter 880 sind Balken und EP-Text kuerzer.
+function G.arrangeStatus(width)
+  width = math.max(width, 50)
+  G.statusMode = width >= 880 and "breit" or width >= 640 and "mittel"
+                 or width >= 430 and "schmal" or "winzig"
+  G.status:move(0, 0)
+  G.status:resize(width .. "px", G.statusHeight .. "px")
+  G.statusBack:move(0, 0)
+  G.statusBack:resize("100%", "100%")
+  local parts = { G.lpText, G.hp, G.mpText, G.sp, G.giftText, G.gift }
+  local sizes = G.statusMode == "breit" and STATUS_WIDE
+                or G.statusMode == "mittel" and STATUS_MID
+  local x = 0
+  for i, part in ipairs(parts) do
+    if sizes then
+      part:show()
+      -- ungerade: Beschriftung in voller Hoehe, gerade: Balken mit Rand
+      local rand = i % 2 == 0 and 3 or 0
+      part:move(x .. "px", rand .. "px")
+      part:resize(sizes[i] .. "px", (G.statusHeight - 2 * rand) .. "px")
+      x = x + sizes[i]
+    else
+      part:hide()
+    end
+  end
+  x = x + (sizes and 14 or 6)
+  G.epText:move(x .. "px", 0)
+  G.epText:resize((width - x) .. "px", "100%")
+  G.statusUpdate()
 end
 
 function G.build()
@@ -368,42 +416,36 @@ function G.build()
       G.legend:echo(legendText())
     end
     G.right:show()
+    G.status:show()
     G.hidden = false
     G.arrange()
-    G.resize()
     return
   end
-  if G.right and (G.builtLayout == 5 or G.builtLayout == 6) then
-    -- Update von 34.4.1: der Knopf "Was nun?" kommt dazu,
-    -- Update von 34.6.0: nur der Balken fuer die Erfahrungspunkte
+  if G.right and G.builtLayout and G.builtLayout >= 4 and G.builtLayout <= 7 then
+    -- Update ab 34.0.0: Balken wandern in die Statuszeile, die Knoepfe
+    -- werden ersetzt. Karte und Ebenen bleiben, wo sie sind, auch in eigenen
+    -- Fenstern.
     G.right:show()
-    if G.builtLayout == 5 then
-      buildNow()
+    for _, key in ipairs({ "vitals", "buttons", "hp", "sp", "gift", "ep",
+                           "btnNow", "btnSwap", "btnMap", "btnChat" }) do
+      if G[key] then
+        G[key]:hide()
+        G[key] = nil
+      end
     end
     G.builtLayout = G.layout
     G.hidden = false
-    buildExp()
+    buildStatus()
+    buildButtons()
     G.arrange()
-    G.expUpdate()
-    return
-  end
-  if G.right and G.builtLayout == 4 then
-    -- Update von 34.0.0: nur Balken und Knoepfe ersetzen. Karte und Ebenen
-    -- bleiben, wo sie sind, auch in eigenen Fenstern.
-    G.right:show()
-    G.vitals:hide()
-    G.buttons:hide()
-    G.builtLayout = G.layout
-    G.hidden = false
-    buildBars()
-    G.arrange()
-    G.vitalsUpdate()
-    G.expUpdate()
     return
   end
   if G.right then
     -- Oberflaeche aus einer aelteren Paketversion: ausblenden und neu bauen
     G.right:hide()
+    if G.status then
+      G.status:hide()
+    end
   end
   loadState()
   G.builtLayout = G.layout
@@ -413,11 +455,12 @@ function G.build()
   G.right = Geyser.Container:new({
     name = "EL.right" .. sfx, x = "-" .. pct, y = 0, width = pct, height = "100%",
   })
-  buildBars()
+  buildStatus()
+  buildButtons()
 
   -- Karte und Legende stecken in einem Behaelter und wandern zusammen
   G.mapBox = Geyser.Container:new({
-    name = "EL.mapbox" .. sfx, x = 0, y = "10%", width = "100%", height = "55%",
+    name = "EL.mapbox" .. sfx, x = 0, y = "3%", width = "100%", height = "60%",
   }, G.right)
   G.mapper = Geyser.Mapper:new({
     name = "EL.mapper", x = 0, y = 0, width = "100%", height = "93%",
@@ -430,13 +473,10 @@ function G.build()
   G.legend:echo(legendText())
 
   G.chatBox = Geyser.Container:new({
-    name = "EL.chatbox" .. sfx, x = 0, y = "65%", width = "100%", height = "35%",
+    name = "EL.chatbox" .. sfx, x = 0, y = "63%", width = "100%", height = "37%",
   }, G.right)
 
   G.hidden = false
-  G.resize()
-  G.vitalsUpdate()
-  G.expUpdate()
   if EL.chat and EL.chat.build then
     EL.chat.build(G.chatBox)
   end
@@ -451,68 +491,127 @@ function G.remove()
   for _, w in pairs(G.win or {}) do
     w:hide()
   end
+  if G.status then
+    G.status:hide()
+    setBorderTop(0)
+  end
   G.hidden = true
   setBorderRight(0)
 end
 
-local function setGauge(gg, label, cur, max)
-  cur = tonumber(cur) or 0
-  max = tonumber(max) or 0
-  local shown = math.max(math.min(cur, max), 0)
-  gg:setValue(shown, math.max(max, 1),
-    string.format("<center>%s: %d / %d</center>", label, cur, max))
+local function colored(color, text)
+  return "<span style='color:" .. color .. "'>" .. text .. "</span>"
 end
 
-function G.vitalsUpdate()
-  local v = gmcp.Char and gmcp.Char.Vitals
-  if not (G.hp and v) then
+local function setGauge(gg, cur, max)
+  if not cur then
+    gg:setValue(0, 1, "")   -- noch keine Werte: leerer Balken
     return
   end
-  setGauge(G.hp,   "LP",   v.hp,     v.maxhp)
-  setGauge(G.sp,   "MP",   v.sp,     v.maxsp)
-  setGauge(G.gift, "Gift", v.poison, v.maxpoison)
+  gg:setValue(math.max(math.min(cur, max), 0), math.max(max, 1),
+    string.format("<center>%d/%d</center>", cur, max))
 end
 
--- Der Balken zeigt den Weg durch die aktuelle Stufe. Ein Server ohne
--- EL.char.exp schickt nichts, dann bleibt er leer. Ist der Balken zu schmal
--- fuer den ganzen Text, stehen dort nur Stufe und EP.
-function G.expUpdate()
-  if not G.ep then
-    return
-  end
+-- Text zu den Erfahrungspunkten: lang, kurz und nur die Stufe. Ohne
+-- EL.char.exp vom Server nil.
+local function expTexts()
   local e = gmcp.EL and gmcp.EL.char and gmcp.EL.char.exp
-  local ep, von, bis = 0, 0, 0
-  if type(e) == "table" then
-    ep, von, bis = tonumber(e.ep) or 0, tonumber(e.von) or 0, tonumber(e.bis) or 0
+  if type(e) ~= "table" then
+    return nil
   end
-  local stufe = type(e) == "table" and tonumber(e.stufe) or 0
-  local breite = G.narrow and G.narrowWidth or getMainWindowSize() * G.width
-  local kurz = string.format("Stufe %d, EP %d", stufe, ep)
-  local function zeile(rest)
-    return "<center>" .. kurz .. (breite >= 360 and ", " .. rest or "") .. "</center>"
+  local ep, bis = tonumber(e.ep) or 0, tonumber(e.bis) or 0
+  local stufe = tonumber(e.stufe)
+  if not stufe then
+    -- aeltere Mudlib ohne Stufe
+    local text = string.format("EP %d", ep)
+    if bis > ep then
+      text = text .. string.format(", noch %d", bis - ep)
+    end
+    return text, text, ""
   end
-  if type(e) == "table" and tonumber(e.max) == 1 then
-    G.ep:setValue(1, 1, zeile("höchste Stufe"))
-    return
+  local head = colored(GOLD, string.format("Stufe %d", stufe))
+  local base = head .. string.format(", EP %d", ep)
+  if tonumber(e.max) == 1 then
+    return base .. ", höchste Stufe", base, head
   end
-  if bis <= von then
-    G.ep:setValue(0, 1, "<center>EP</center>")
-    return
+  if bis > ep then
+    local short = base .. string.format(", noch %d", bis - ep)
+    return short .. string.format(" bis Stufe %d", stufe + 1), short, head
   end
-  local rest = bis - ep
   -- aufstieg: hoechste jetzt erreichbare Stufe, rechnet das MUD aus
   local ziel = tonumber(e.aufstieg) or 0
-  local text = "Punkte reichen für Stufe " .. (stufe + 1)
-  if rest > 0 then
-    text = string.format("noch %d bis Stufe %d", rest, stufe + 1)
-  elseif ziel > stufe then
-    text = string.format("Aufstieg bis Stufe %d möglich", ziel)
+  if ziel > 0 then
+    return base .. string.format(", Aufstieg bis Stufe %d möglich", ziel),
+           base .. string.format(", bis Stufe %d", ziel), head
   end
-  G.ep:setValue(math.max(math.min(ep, bis) - von, 0), bis - von, zeile(text))
+  return base .. ", Punkte reichen", base, head
 end
 
-EL.on("gmcp.Char.Vitals", G.vitalsUpdate)
-EL.on("gmcp.EL.char.exp", G.expUpdate)
+-- Statuszeile neu beschriften. Vor dem Einloggen stehen dort graue
+-- Beschriftungen und leere Balken.
+function G.statusUpdate()
+  if not (G.status and G.statusMode) then
+    return
+  end
+  local v = gmcp.Char and gmcp.Char.Vitals
+  local long, short, level = expTexts()
+  if type(v) ~= "table" then
+    v = nil
+  end
+  local function num(key)
+    return v and (tonumber(v[key]) or 0)
+  end
+  local hp, maxhp = num("hp"), num("maxhp")
+  local sp, maxsp = num("sp"), num("maxsp")
+  local gift, maxgift = num("poison"), num("maxpoison")
+
+  if G.statusMode == "schmal" or G.statusMode == "winzig" then
+    local text
+    if not v then
+      text = colored(GREY, "LP, MP, Gift, EP")
+    elseif G.statusMode == "schmal" then
+      text = string.format("LP %d MP %d Gift %d ", hp, sp, gift) .. (short or "")
+    else
+      text = string.format("LP %d/%d MP %d/%d Gift %d ", hp, maxhp, sp, maxsp, gift)
+             .. (level or "")
+    end
+    G.epText:echo(text)
+    return
+  end
+
+  local color = v and TEXT or GREY
+  G.lpText:echo(colored(color, "&nbsp;LP"))
+  G.mpText:echo(colored(color, "&nbsp;&nbsp;MP"))
+  G.giftText:echo(colored((gift or 0) > 0 and "#7fd060" or color, "&nbsp;&nbsp;Gift"))
+  -- unter einem Drittel der LP leuchtet der Balken heller
+  local low = v and hp * 3 < maxhp or false
+  if low ~= G.lpLow then
+    G.lpLow = low
+    G.hp.front:setStyleSheet(string.format(
+      "background-color: %s; border-radius: 3px;",
+      low and "#e0402f" or "#a63a32"))
+  end
+  setGauge(G.hp, hp, maxhp)
+  setGauge(G.sp, sp, maxsp)
+  setGauge(G.gift, gift, maxgift)
+  G.epText:echo(long and (G.statusMode == "breit" and long or short)
+                or v and "" or colored(GREY, "Stufe und EP"))
+end
+
+-- Verbindung weg: keine alten Werte stehen lassen
+function G.statusClear()
+  if gmcp.Char then
+    gmcp.Char.Vitals = nil
+  end
+  if gmcp.EL and gmcp.EL.char then
+    gmcp.EL.char.exp = nil
+  end
+  G.statusUpdate()
+end
+
+EL.on("gmcp.Char.Vitals", G.statusUpdate)
+EL.on("gmcp.EL.char.exp", G.statusUpdate)
+EL.on("sysDisconnectionEvent", G.statusClear)
 EL.on("sysWindowResizeEvent", G.resize)
 EL.on("sysExitEvent", G.rememberWindows)
 EL.on("sysDisconnectionEvent", G.rememberWindows)
