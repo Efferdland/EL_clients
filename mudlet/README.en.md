@@ -50,4 +50,4 @@ Please note: the game itself is in German.
 
 Package layout, building new versions and regenerating the newbie map: see [ENTWICKLUNG.md](ENTWICKLUNG.md) (German).
 
-Licence: MIT, see [LICENSE](LICENSE).
+Licence: MIT, see [LICENSE](../LICENSE).
