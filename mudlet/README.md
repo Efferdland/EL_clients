@@ -48,4 +48,4 @@ Du hast deine eigene Oberfläche? Mit `gui aus` im Spiel entfernst du das Paket,
 
 Aufbau des Pakets, neue Versionen bauen und die Anfängerkarte neu erzeugen: siehe [ENTWICKLUNG.md](ENTWICKLUNG.md).
 
-Lizenz: MIT, siehe [LICENSE](LICENSE).
+Lizenz: MIT, siehe [LICENSE](../LICENSE).

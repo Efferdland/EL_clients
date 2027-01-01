@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt src/04_karte.lua (Anfaengergebiet Mittwelt) aus EL_mittwelt.
+"""Erzeugt mudlet/src/04_karte.lua (Anfaengergebiet Mittwelt) aus EL_mittwelt.
 
 Aufruf: python3 tools/karte_mittwelt.py <Pfad zu EL_mittwelt>
 
@@ -153,7 +153,7 @@ def main():
         out.append(f"    {{ num = {num(obj)}, name = {lua_str(short)}, "
                    f"x = {x}, y = {y}, z = {z}, exits = {{ {ex} }} }}, -- {obj.removeprefix(BASE)}")
     out += ["  },", "}", ""]
-    dst = pathlib.Path(__file__).resolve().parent.parent / "src" / "04_karte.lua"
+    dst = pathlib.Path(__file__).resolve().parent.parent / "mudlet" / "src" / "04_karte.lua"
     dst.write_text("\n".join(out), encoding="utf-8")
     print(f"{dst.name}: {len(rooms)} Raeume, "
           f"{sum(len(r[2]) for r in rooms.values())} Ausgaenge")

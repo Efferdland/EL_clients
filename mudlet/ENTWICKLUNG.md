@@ -6,7 +6,7 @@
   - `01_gui.lua`: Statuszeile über dem Text mit LP, MP, Gift aus `Char.Vitals` und Stufe und Erfahrungspunkten aus `EL.char.exp` (`G.arrangeStatus`, `G.statusUpdate`; Texte und Reihenfolge wie im Webclient), rechte Spalte mit Knopf „Was nun?“ (Befehl `wasnun`), Knöpfe zum Tauschen und Abkoppeln (`G.arrange`), „Fenster holen“ statt „Tauschen“, sobald etwas abgekoppelt ist (`G.fetchWindows`), Eingabezeile im abgekoppelten Kartenfenster (`G.mapSend`); die Wahl liegt in `efferdland_fenster.lua` im Mudlet-Profil
   - `02_chat.lua`: Ebenen-Fenster mit Reitern aus `Comm.Channel.Text`, Eingabezeile im abgekoppelten Fenster (`C.send`)
   - `03_mapper.lua`: Karte aus `Room.Info`, Speedwalk
-  - `04_karte.lua`: Anfängergebiet Mittwelt (erzeugt von `tools/karte_mittwelt.py`)
+  - `04_karte.lua`: Anfängergebiet Mittwelt (erzeugt von `../tools/karte_mittwelt.py`)
   - `05_alte_raeume.lua`: Liste weggefallener Räume (z. B. nach einem Umbau), die von der Karte gelöscht werden
   - `05_karte_laden.lua`: trägt das Anfängergebiet in die Mudlet-Karte ein, ohne Vorhandenes zu überschreiben
   - `06_generic_mapper.lua`: entfernt Mudlets allgemeinen Text-Mapper, der bei Efferdland nur Fehler meldet
@@ -27,7 +27,7 @@ Aufbau der Nummer ab 34.0.0: `Neues.Erweiterung.Kleines`. Die erste Zahl zählt 
    Version kommt beim nächsten Login, wer schon eingeloggt ist, holt sie mit `gui an`.
 
 Der Server schickt beim Login per GMCP `Client.GUI` mit Version und Adresse
-`https://raw.githubusercontent.com/Hutschat/EL_mudlet/paket-v<Version>/Efferdland.mpackage`.
+`https://raw.githubusercontent.com/Efferdland/EL_clients/paket-v<Version>/mudlet/Efferdland.mpackage`.
 Die Adresse zeigt auf diesen Branch statt auf `main`, weil raw.githubusercontent.com
 Dateien einige Minuten zwischenspeichert: Über `main` bekam Mudlet nach einem
 Update oft noch das alte Paket.
@@ -35,8 +35,8 @@ Mudlet installiert das Paket, wenn es fehlt, und aktualisiert es, wenn sich die 
 Im Spiel schaltet `gui aus` das Paket ab, `gui an` holt es zurück.
 
 ## Anfängerkarte neu erzeugen
-Wenn sich Räume oder Ausgänge in EL_mittwelt ändern:
-`python3 tools/karte_mittwelt.py <Pfad zu EL_mittwelt>`, dann wie oben eine neue Version bauen.
+Wenn sich Räume oder Ausgänge in EL_mittwelt ändern, im Verzeichnis `mudlet/`:
+`python3 ../tools/karte_mittwelt.py <Pfad zu EL_mittwelt>`, dann wie oben eine neue Version bauen.
 
 ## Wege über Befehle
 Kommt man über einen Befehl in einen Raum, der kein sichtbarer Ausgang ist (z. B. „kletter über stamm“), schickt der Server den Weg als `via` in `Room.Info`. Der Mapper trägt ihn als Sonderausgang ein, merkt ihn sich am Raum (`el_via`) und schiebt das neue Gebiet daneben (`M.attach`). Lage und Abstand kann man im Raum mit `P_MAP_EXITS` festlegen (Manpage in EL_mudlib). Der Speedwalk nimmt solche Wege nur, wenn es keinen anderen gibt.
