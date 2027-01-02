@@ -1,5 +1,5 @@
 -- Erzeugt von tools/karte_mittwelt.py, nicht von Hand aendern.
--- Anfaengergebiet Mittwelt: Park, Waeldchen, Entenweiler.
+-- Anfaengergebiet Mittwelt: Park, Waeldchen, Entenweiler, Weizenfeld.
 EL.karte = {
   area = "Mittwelt",
   rooms = {
@@ -14,7 +14,7 @@ EL.karte = {
     { num = 252913088, name = "Die Post von Entenweiler", x = 2, y = -2, z = 1, exits = { ["unten"] = 84787700 } }, -- entenweiler/room/[+02-02+01:I]
     { num = 217760922, name = "Ein Feldweg in Mittwelt", x = 3, y = -2, z = 0, exits = { ["nordwesten"] = 211068324, ["osten"] = 156100471 } }, -- entenweiler/room/[+03-02+00:O]
     { num = 156100471, name = "Ein Feldweg in Mittwelt", x = 4, y = -2, z = 0, exits = { ["osten"] = 122862520, ["westen"] = 217760922 } }, -- entenweiler/room/[+04-02+00:O]
-    { num = 122862520, name = "Ein Feldweg in Mittwelt", x = 5, y = -2, z = 0, exits = { ["osten"] = 19497730, ["westen"] = 156100471 } }, -- entenweiler/room/[+05-02+00:O]
+    { num = 122862520, name = "Ein Feldweg in Mittwelt", x = 5, y = -2, z = 0, exits = { ["osten"] = 19497730, ["sueden"] = 185740569, ["westen"] = 156100471 } }, -- entenweiler/room/[+05-02+00:O]
     { num = 19497730, name = "Ein Feldweg in Mittwelt", x = 6, y = -2, z = 0, exits = { ["osten"] = 145893684, ["westen"] = 122862520 } }, -- entenweiler/room/[+06-02+00:O]
     { num = 145893684, name = "Ein Feldweg in Mittwelt", x = 7, y = -2, z = 0, exits = { ["nordosten"] = 139566894, ["westen"] = 19497730 } }, -- entenweiler/room/[+07-02+00:O]
     { num = 7011963, name = "Bruecke ueber den Entenbach", x = -1, y = 0, z = 0, exits = { ["osten"] = 80683218, ["westen"] = 184501319 } }, -- entenweiler/room/[-01+00+00:O]
@@ -66,6 +66,17 @@ EL.karte = {
     { num = 41449539, name = "Ein Waldweg", x = 14, y = -3, z = 0, exits = { ["suedosten"] = 163709560, ["westen"] = 37652373 } }, -- waeldchen/room/[+14-03+00:O]
     { num = 231740716, name = "Ein Waldweg", x = 15, y = 0, z = 0, exits = { ["osten"] = 80837758, ["westen"] = 244723094 } }, -- waeldchen/room/[+15+00+00:O]
     { num = 163709560, name = "Ein Fischteich im Eichenwaeldchen", x = 15, y = -4, z = 0, exits = { ["nordwesten"] = 41449539 } }, -- waeldchen/room/[+15-04+00:O]
+    { num = 135825284, name = "Der Krähenacker", x = 3, y = -5, z = 0, exits = { ["osten"] = 59972776 } }, -- weizenfeld/room/[+03-05+00:O]
+    { num = 137150067, name = "Zertrampeltes Korn", x = 4, y = -4, z = 0, exits = { ["osten"] = 233595774, ["sueden"] = 59972776 } }, -- weizenfeld/room/[+04-04+00:O]
+    { num = 59972776, name = "Am Strohhaufen", x = 4, y = -5, z = 0, exits = { ["norden"] = 137150067, ["suedosten"] = 176048892, ["westen"] = 135825284 } }, -- weizenfeld/room/[+04-05+00:O]
+    { num = 224546737, name = "In der Garbenhütte", x = 4, y = -7, z = 0, exits = { ["osten"] = 82956352 } }, -- weizenfeld/room/[+04-07+00:I]
+    { num = 185740569, name = "Eine Schneise im Weizen", x = 5, y = -3, z = 0, exits = { ["norden"] = 122862520, ["sueden"] = 233595774 } }, -- weizenfeld/room/[+05-03+00:O]
+    { num = 233595774, name = "Bei der Vogelscheuche", x = 5, y = -4, z = 0, exits = { ["norden"] = 185740569, ["osten"] = 226071586, ["westen"] = 137150067 } }, -- weizenfeld/room/[+05-04+00:O]
+    { num = 176048892, name = "Das Lager der Wichte", x = 5, y = -6, z = 0, exits = { ["nordosten"] = 182761126, ["nordwesten"] = 59972776, ["sueden"] = 82956352 } }, -- weizenfeld/room/[+05-06+00:O]
+    { num = 82956352, name = "Das Diebesgut", x = 5, y = -7, z = 0, exits = { ["norden"] = 176048892, ["westen"] = 224546737 } }, -- weizenfeld/room/[+05-07+00:O]
+    { num = 226071586, name = "Am umgekippten Karren", x = 6, y = -4, z = 0, exits = { ["sueden"] = 182761126, ["westen"] = 233595774 } }, -- weizenfeld/room/[+06-04+00:O]
+    { num = 182761126, name = "Am Graben", x = 6, y = -5, z = 0, exits = { ["norden"] = 226071586, ["osten"] = 58113062, ["suedwesten"] = 176048892 } }, -- weizenfeld/room/[+06-05+00:O]
+    { num = 58113062, name = "Bei den Mauselöchern", x = 7, y = -5, z = 0, exits = { ["westen"] = 182761126 } }, -- weizenfeld/room/[+07-05+00:O]
     { num = 222370799, name = "Die Zweigstelle der Abenteurergilde in Entenweiler", x = 3, y = -1, z = 0, exits = { ["westen"] = 211068324 } }, -- /gilden/abenteurer/gilde:entenweiler
   },
 }

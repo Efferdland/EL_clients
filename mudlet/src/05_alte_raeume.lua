@@ -67,6 +67,18 @@ EL.map.alteRaeume = {
   24939915, -- karmor/room/strand_1/hexenstrand1-10
   24079056, -- karmor/room/strand_1/hexenstrand1-11
   10357724, -- karmor/room/strand_1/hexenstrand1-12
+  -- Weizenfeld am 02.01.2027, kurz in entenweiler/ (/d/mittwelt/...)
+  12784696, -- entenweiler/room/[+05-03+00:O]
+  20122575, -- entenweiler/room/[+04-04+00:O]
+  68513246, -- entenweiler/room/[+05-04+00:O]
+  56934121, -- entenweiler/room/[+06-04+00:O]
+  111777396, -- entenweiler/room/[+03-05+00:O]
+  160783493, -- entenweiler/room/[+04-05+00:O]
+  138864308, -- entenweiler/room/[+06-05+00:O]
+  93495203, -- entenweiler/room/[+07-05+00:O]
+  144484994, -- entenweiler/room/[+05-06+00:O]
+  50548900, -- entenweiler/room/[+05-07+00:O]
+  75374073, -- entenweiler/room/[+04-07+00:I]
 }
 
 -- Diese Raeume von der Karte loeschen. Laeuft bei jedem Laden des Pakets
