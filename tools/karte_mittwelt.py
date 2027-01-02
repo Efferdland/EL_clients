@@ -4,7 +4,7 @@
 Aufruf: python3 tools/karte_mittwelt.py <Pfad zu EL_mittwelt>
 
 Liest die Ausgaenge (AddExit/AddQuestExit) aus den Raeumen von Park,
-Waeldchen und Entenweiler. Raumnummern wie der Server sie in Room.Info
+Waeldchen, Entenweiler und Weizenfeld. Raumnummern wie der Server sie in Room.Info
 sendet: die ersten 7 Hexziffern des MD5 des Objektnamens.
 """
 import hashlib
@@ -23,6 +23,8 @@ MACROS = {
     "PARK_WAELDCHEN": BASE + "waeldchen/room/[+08-01+00:O]",
     "WAELDCHEN_ENTENWEILER": BASE + "entenweiler/room/[+07-02+00:O]",
     "ENTENWEILER__WAELDCHEN": BASE + "waeldchen/room/[+08-01+00:O]",
+    "ENTENWEILER_WEIZENFELD": BASE + "weizenfeld/room/[+05-03+00:O]",
+    "WEIZENFELD_ENTENWEILER": BASE + "entenweiler/room/[+05-02+00:O]",
     "ENTENWEILER_GILDE": "/gilden/abenteurer/gilde:entenweiler",
     "WAELDCHEN_EBENE_OSTWEG": "/d/ebene/ostweg/room/ost_lichtg_1",
     "WAELDCHEN_EBENE_OLLENHYAN": "/d/ebene/ollenhayn/room/[+0+0+0]",
@@ -140,10 +142,11 @@ def main():
     park(root, macros, rooms)
     vc_area(root, "waeldchen", macros, rooms)
     vc_area(root, "entenweiler", macros, rooms)
+    vc_area(root, "weizenfeld", macros, rooms)
     rooms.update(EXTRA)
 
     out = ["-- Erzeugt von tools/karte_mittwelt.py, nicht von Hand aendern.",
-           "-- Anfaengergebiet Mittwelt: Park, Waeldchen, Entenweiler.",
+           "-- Anfaengergebiet Mittwelt: Park, Waeldchen, Entenweiler, Weizenfeld.",
            "EL.karte = {",
            f"  area = {lua_str(AREA)},",
            "  rooms = {"]
